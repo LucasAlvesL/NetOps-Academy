@@ -1,0 +1,82 @@
+<article class="step explain">
+  <div class="top">
+    <p class="eyebrow">{{ step().title }}</p>
+    <ol class="dots" [attr.aria-label]="'Card ' + (index() + 1) + ' of ' + step().cards.length">
+      @for (c of step().cards; track $index) {
+        <li [class.done]="$index < index()" [class.current]="$index === index()"></li>
+      }
+    </ol>
+  </div>
+
+  @for (item of cards(); track item.key) {
+    <div class="card">
+      <p class="lesson-text"><app-rich-text [text]="item.card.text" /></p>
+
+      @if (item.card.widget; as w) {
+        @switch (w.kind) {
+          @case ('scenario') {
+            <app-scenario-widget [widget]="w" (ready)="played.set(true)" />
+          }
+          @case ('bits') {
+            <app-bits-widget [widget]="w" (ready)="played.set(true)" />
+          }
+          @case ('subnet') {
+            <app-subnet-widget [widget]="w" (ready)="played.set(true)" />
+          }
+          @case ('packet-walk') {
+            <app-packet-walk-widget [widget]="w" (ready)="played.set(true)" />
+          }
+          @case ('header') {
+            <app-header-widget [widget]="w" (ready)="played.set(true)" />
+          }
+          @case ('table') {
+            <app-table-widget [widget]="w" (ready)="played.set(true)" />
+          }
+        }
+      }
+
+      @if (item.card.check; as check) {
+        <fieldset class="check">
+          <legend><app-rich-text [text]="check.prompt" /></legend>
+          <div class="options">
+            @for (option of check.options; track option.id) {
+              <button
+                type="button"
+                class="option"
+                [class.correct]="checkPassed() && option.id === check.correct"
+                [class.wrong]="wrongPicks().has(option.id)"
+                [disabled]="checkPassed() || wrongPicks().has(option.id)"
+                [attr.aria-pressed]="picked() === option.id"
+                (click)="pick(option.id)"
+              >
+                <app-rich-text [text]="option.text" />
+              </button>
+            }
+          </div>
+          @if (feedback(); as f) {
+            <p class="feedback feedback-error" role="status">
+              <app-rich-text [text]="f" />
+            </p>
+          }
+          @if (picked() && checkPassed()) {
+            <p class="feedback feedback-success" role="status">
+              <span class="feedback-title">Correct.</span>
+              <app-rich-text [text]="check.why" />
+            </p>
+          }
+        </fieldset>
+      }
+    </div>
+  }
+
+  <div class="step-actions continue-bar">
+    @if (!widgetDone()) {
+      <span class="muted">Try the interactive part to continue.</span>
+    } @else if (!checkPassed()) {
+      <span class="muted">Answer the question to continue.</span>
+    }
+    <button type="button" class="btn btn-primary" [disabled]="!canContinue()" (click)="next()">
+      {{ isLast() ? 'Got it' : 'Continue' }}
+    </button>
+  </div>
+</article>

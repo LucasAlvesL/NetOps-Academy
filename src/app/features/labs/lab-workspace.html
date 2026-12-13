@@ -1,0 +1,145 @@
+<a class="back" routerLink="/labs">← All labs</a>
+
+@if (entry(); as e) {
+  @for (current of [e]; track current.key) {
+    <header class="bar">
+      <div class="heading">
+        <h1>{{ current.lab.title }}</h1>
+        <p class="meta">
+          <span [class]="'diff diff-' + current.lab.difficulty">{{ current.lab.difficulty }}</span>
+          <span class="muted">· {{ current.lab.minutes }} min ·</span>
+          @for (t of current.lab.tags; track t) {
+            <span class="badge badge-muted">{{ t }}</span>
+          }
+          @if (solved()) {
+            <span class="badge badge-success">Solved</span>
+          }
+        </p>
+      </div>
+      <dl class="stats">
+        <div>
+          <dt>Time</dt>
+          <dd class="mono" aria-live="off">{{ elapsed() }}</dd>
+        </div>
+        @if (record()?.bestTimeMs; as best) {
+          <div>
+            <dt>Best</dt>
+            <dd class="mono">{{ formatDuration(best) }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Reward</dt>
+          <dd class="mono">{{ solved() ? 'claimed' : reward() + ' XP' }}</dd>
+        </div>
+      </dl>
+    </header>
+
+    @if (earned() !== null) {
+      <div class="feedback feedback-success solved-banner" role="status">
+        <span class="feedback-title">
+          Lab solved{{ earned() ? ': +' + earned() + ' XP' : '' }}.
+        </span>
+        Read the write-up to compare your fix with the reference one.
+        @if (next(); as n) {
+          <a class="btn btn-primary" [routerLink]="['/labs', n.key]"
+            >Next lab: {{ n.lab.title }} →</a
+          >
+        }
+      </div>
+    }
+
+    <app-lab-step [step]="current.lab" layout="workspace" (graded)="onGraded($event)">
+      <div class="tabs" role="tablist" aria-label="Lab information">
+        <button
+          type="button"
+          role="tab"
+          id="tab-description"
+          aria-controls="panel-description"
+          [attr.aria-selected]="tab() === 'description'"
+          [class.active]="tab() === 'description'"
+          (click)="tab.set('description')"
+        >
+          Description
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-writeup"
+          aria-controls="panel-writeup"
+          [attr.aria-selected]="tab() === 'writeup'"
+          [class.active]="tab() === 'writeup'"
+          (click)="tab.set('writeup')"
+        >
+          Write-up
+          @if (!writeupUnlocked()) {
+            <span aria-label="locked"> 🔒</span>
+          }
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-notes"
+          aria-controls="panel-notes"
+          [attr.aria-selected]="tab() === 'notes'"
+          [class.active]="tab() === 'notes'"
+          (click)="tab.set('notes')"
+        >
+          Notes
+        </button>
+      </div>
+
+      @switch (tab()) {
+        @case ('description') {
+          <div
+            class="tab-panel"
+            role="tabpanel"
+            id="panel-description"
+            aria-labelledby="tab-description"
+          >
+            <blockquote class="ticket">
+              <app-rich-text [text]="current.lab.story" />
+            </blockquote>
+            <p class="muted learn">
+              Taught in
+              <a
+                [routerLink]="['/world', current.mission.worldId, 'mission', current.mission.id]"
+                >{{ current.mission.title }}</a
+              >
+              (World {{ world()?.index }}).
+            </p>
+          </div>
+        }
+        @case ('writeup') {
+          <div class="tab-panel" role="tabpanel" id="panel-writeup" aria-labelledby="tab-writeup">
+            @if (writeupUnlocked()) {
+              <app-rich-text [text]="current.lab.writeup" />
+            } @else {
+              <p class="muted">
+                The write-up unlocks once you solve the lab, or reveal the solution from the hints.
+              </p>
+            }
+          </div>
+        }
+        @case ('notes') {
+          <div class="tab-panel" role="tabpanel" id="panel-notes" aria-labelledby="tab-notes">
+            <label class="visually-hidden" for="lab-notes">Your notes for this lab</label>
+            <textarea
+              id="lab-notes"
+              class="notes"
+              rows="8"
+              placeholder="Addresses you found, ideas to test… Saved in this browser."
+              [value]="notes()"
+              (input)="onNotes($event)"
+            ></textarea>
+          </div>
+        }
+      }
+    </app-lab-step>
+  }
+} @else {
+  <div class="panel">
+    <h1>Lab not found</h1>
+    <p class="muted">This lab does not exist. It may have been renamed.</p>
+    <a class="btn" routerLink="/labs">Back to all labs</a>
+  </div>
+}

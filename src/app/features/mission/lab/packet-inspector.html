@@ -1,0 +1,131 @@
+<div class="toolbar">
+  <label class="field-inline">
+    <span>Display filter</span>
+    <input
+      type="search"
+      placeholder="arp, icmp, 10.0.0.20 …"
+      autocomplete="off"
+      spellcheck="false"
+      [value]="filter()"
+      (input)="onFilter($event)"
+    />
+  </label>
+  <label class="field-inline">
+    <span>Capture on</span>
+    <select [value]="capturePoint()" (change)="onCapturePoint($event)">
+      <option value="all">All links</option>
+      @for (link of links(); track link.id) {
+        <option [value]="link.id">{{ linkLabel(link) }}</option>
+      }
+    </select>
+  </label>
+  <span class="muted count" role="status">
+    {{ matching().length }} of {{ frames().length }} frames
+  </span>
+</div>
+
+@if (frames().length === 0) {
+  <p class="muted empty">
+    No traffic captured yet. Run a command that sends packets, such as <code>ping</code>, then look
+    here.
+  </p>
+} @else {
+  <div class="list" tabindex="0" aria-label="Captured frames">
+    <table>
+      <caption class="visually-hidden">
+        Captured frames, oldest first
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">No.</th>
+          <th scope="col">Time</th>
+          <th scope="col">Source</th>
+          <th scope="col">Destination</th>
+          <th scope="col">Protocol</th>
+          <th scope="col">Info</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (entry of rows(); track entry.seq) {
+          <tr
+            [class.selected]="selectedSeq() === entry.seq"
+            [class.arp]="entry.protocol === 'ARP'"
+            [class.icmp]="entry.protocol === 'ICMP'"
+          >
+            <td>
+              <button
+                type="button"
+                class="row-button"
+                [attr.aria-pressed]="selectedSeq() === entry.seq"
+                [attr.aria-label]="'Inspect frame ' + entry.seq"
+                (click)="select(entry)"
+              >
+                {{ entry.seq }}
+              </button>
+            </td>
+            <td>{{ formatTime(entry.time) }}</td>
+            <td>{{ entry.source }}</td>
+            <td>{{ entry.destination }}</td>
+            <td>{{ entry.protocol }}</td>
+            <td class="info">{{ entry.info }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (matching().length > maxRows) {
+    <p class="muted note">Showing the latest {{ maxRows }} matching frames.</p>
+  }
+
+  @if (selected(); as frame) {
+    <div class="detail">
+      <section class="tree" aria-label="Decoded layers">
+        <p class="muted frame-line">Frame {{ selectedSeq() }}: {{ frame.length }} bytes</p>
+        @for (layer of frame.layers; track layer.name) {
+          <details open>
+            <summary>
+              <strong>{{ layer.name }}</strong>, {{ layer.summary }}
+            </summary>
+            <ul>
+              @for (field of layer.fields; track field.name) {
+                <li>
+                  <button
+                    type="button"
+                    class="field-button"
+                    [class.active]="highlight() === field"
+                    (mouseenter)="highlight.set(field)"
+                    (focus)="highlight.set(field)"
+                    (click)="highlight.set(field)"
+                  >
+                    <span class="field-name">{{ field.name }}:</span> {{ field.display }}
+                  </button>
+                </li>
+              }
+            </ul>
+          </details>
+        }
+      </section>
+
+      <section class="hex" aria-label="Frame bytes in hexadecimal">
+        @if (highlight(); as field) {
+          <p class="muted hex-note" role="status">
+            {{ field.name }}: bytes {{ field.start }}–{{ field.end - 1 }}
+          </p>
+        }
+        @for (row of hexRows(); track row.offset) {
+          <div class="hex-row">
+            <span class="offset">{{ row.offset }}</span>
+            <span class="bytes">
+              @for (cell of row.cells; track cell.index) {
+                <span class="byte" [class.hl]="isHighlighted(cell.index)">{{ cell.hex }}</span>
+              }
+            </span>
+            <span class="ascii">{{ row.ascii }}</span>
+          </div>
+        }
+      </section>
+    </div>
+  } @else {
+    <p class="muted empty">Select a frame number to decode it layer by layer.</p>
+  }
+}

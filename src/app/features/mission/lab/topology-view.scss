@@ -1,0 +1,115 @@
+:host {
+  display: block;
+}
+
+.topology {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: var(--topology-max-height, 22rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(circle, var(--color-border) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--color-surface);
+}
+
+.link line {
+  stroke: var(--color-text-muted);
+  stroke-width: 2.5;
+}
+
+.link.down line {
+  stroke: var(--color-danger);
+  stroke-dasharray: 6 6;
+}
+
+.port {
+  fill: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-width: 4px;
+}
+
+.pulse {
+  stroke: var(--color-accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 14 18;
+  opacity: 0;
+  animation: traffic 1.4s ease-out;
+}
+
+@keyframes traffic {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 64;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+
+.node {
+  cursor: pointer;
+  outline: none;
+
+  .body {
+    fill: var(--color-surface);
+    stroke: var(--color-border-control);
+    stroke-width: 2;
+  }
+
+  .display {
+    fill: var(--term-bg);
+  }
+
+  .stand,
+  .glyph {
+    fill: none;
+    stroke: var(--color-text-muted);
+    stroke-width: 2;
+  }
+
+  .name {
+    fill: var(--color-text);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 700;
+    text-anchor: middle;
+  }
+
+  .addr {
+    fill: var(--color-text-muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-anchor: middle;
+  }
+
+  &.switch .body {
+    stroke: var(--color-link);
+  }
+
+  &.router .body {
+    stroke: var(--color-warning, var(--color-accent-strong));
+  }
+
+  &:hover .body,
+  &:focus-visible .body {
+    stroke: var(--color-accent);
+  }
+
+  &:focus-visible .body {
+    stroke-width: 4;
+  }
+
+  &.selected .body {
+    stroke: var(--color-accent);
+    stroke-width: 3;
+    fill: var(--color-accent-soft);
+  }
+}

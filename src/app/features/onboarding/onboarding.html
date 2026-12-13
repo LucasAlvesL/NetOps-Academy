@@ -1,0 +1,59 @@
+<section class="hero">
+  <p class="eyebrow">Enlistment</p>
+  <h1>From your first bit to running an incident response</h1>
+  <p class="lead muted">
+    Ten worlds. Real scenarios. Every attack you study starts from a networking mistake, and you
+    will learn to spot it, analyse it and shut it down.
+  </p>
+</section>
+
+<section class="panel rules" aria-labelledby="rules-heading">
+  <h2 id="rules-heading">Rules of engagement</h2>
+  <ol>
+    @for (rule of rules; track rule.title) {
+      <li>
+        <h3>{{ rule.title }}</h3>
+        <p class="muted">{{ rule.text }}</p>
+      </li>
+    }
+  </ol>
+</section>
+
+<form class="panel enlist" novalidate (submit)="submit($event)">
+  <h2>Choose your callsign</h2>
+  <div class="field">
+    <label for="callsign">Callsign</label>
+    <input
+      id="callsign"
+      name="callsign"
+      type="text"
+      autocomplete="nickname"
+      spellcheck="false"
+      maxlength="20"
+      [value]="callsign()"
+      [attr.aria-invalid]="showValidationError()"
+      aria-describedby="callsign-help callsign-error"
+      (input)="onInput($event)"
+      (blur)="touched.set(true)"
+    />
+    <p id="callsign-help" class="muted help">2–20 characters: letters, numbers, "-" and "_".</p>
+    <p id="callsign-error" class="field-error" aria-live="polite">
+      @if (showValidationError()) {
+        {{ validationError() }}
+      }
+    </p>
+  </div>
+
+  @if (submitError(); as error) {
+    <p class="status status-error" role="alert">{{ error }}</p>
+  }
+
+  <p class="muted privacy">
+    Your progress is saved only in this browser. Nothing is sent to a server. You can export a
+    backup from your profile at any time.
+  </p>
+
+  <button class="btn btn-primary" type="submit" [disabled]="submitting()">
+    {{ submitting() ? 'Enlisting…' : 'Enlist and start World 0' }}
+  </button>
+</form>

@@ -1,0 +1,73 @@
+<svg
+  class="topology"
+  [attr.viewBox]="'0 0 ' + width + ' ' + height"
+  role="group"
+  aria-label="Network diagram. Select a device to open its console."
+>
+  <g class="links" aria-hidden="true">
+    @for (link of links(); track link.id) {
+      <g class="link" [class.down]="!link.up">
+        <title>{{ link.description }}</title>
+        <line
+          [attr.x1]="link.from.x"
+          [attr.y1]="link.from.y"
+          [attr.x2]="link.to.x"
+          [attr.y2]="link.to.y"
+        />
+        <text class="port" [attr.x]="link.labelA.x" [attr.y]="link.labelA.y">
+          {{ link.labelA.text }}
+        </text>
+        <text class="port" [attr.x]="link.labelB.x" [attr.y]="link.labelB.y">
+          {{ link.labelB.text }}
+        </text>
+      </g>
+    }
+    @for (p of pulses(); track p.key) {
+      <line
+        class="pulse"
+        aria-hidden="true"
+        [attr.x1]="p.link.from.x"
+        [attr.y1]="p.link.from.y"
+        [attr.x2]="p.link.to.x"
+        [attr.y2]="p.link.to.y"
+      />
+    }
+  </g>
+
+  @for (node of nodes(); track node.device.id) {
+    <g
+      class="node"
+      [class.switch]="node.device.kind === 'switch'"
+      [class.router]="node.device.kind === 'router'"
+      [class.selected]="selected() === node.device.id"
+      [attr.transform]="'translate(' + node.at.x + ' ' + node.at.y + ')'"
+      role="button"
+      tabindex="0"
+      [attr.aria-label]="node.label"
+      [attr.aria-pressed]="selected() === node.device.id"
+      (click)="selectDevice.emit(node.device.id)"
+      (keydown)="onKey($event, node.device.id)"
+    >
+      @if (node.device.kind === 'switch') {
+        <rect class="body" x="-48" y="-20" width="96" height="40" rx="6" />
+        <path class="glyph" d="M-24 -6 h40 l-6 -5 M24 6 h-40 l6 5" />
+      } @else if (node.device.kind === 'router') {
+        <ellipse class="body" rx="34" ry="20" />
+        <path class="glyph" d="M-18 0 h36 M0 -12 v24 M12 -5 l6 5 l-6 5 M-12 -5 l-6 5 l6 5" />
+      } @else {
+        <rect class="body" x="-28" y="-24" width="56" height="38" rx="4" />
+        <rect class="display" x="-22" y="-19" width="44" height="26" rx="2" />
+        <path class="stand" d="M-10 20 h20 M0 14 v6" />
+      }
+      <text class="name" y="40">{{ node.device.name }}</text>
+      @if (node.device.kind === 'host') {
+        <text class="addr" y="56">{{ node.device.address ?? 'no IP' }}</text>
+      }
+    </g>
+  }
+</svg>
+<ul class="visually-hidden" aria-label="Cables">
+  @for (link of links(); track link.id) {
+    <li>{{ link.description }}</li>
+  }
+</ul>

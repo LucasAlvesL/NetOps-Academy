@@ -1,0 +1,111 @@
+@if (store.profile(); as profile) {
+  <header>
+    <p class="eyebrow">Operator profile</p>
+    <h1 class="mono">{{ profile.callsign }}</h1>
+    <app-xp-bar [rank]="store.rank()" [xp]="profile.xp" />
+  </header>
+
+  <section class="panel" aria-labelledby="stats-heading">
+    <h2 id="stats-heading">Service record</h2>
+    <dl class="stats">
+      <div>
+        <dt>Rank</dt>
+        <dd>{{ store.rank().title }}</dd>
+      </div>
+      <div>
+        <dt>Total XP</dt>
+        <dd>{{ profile.xp }}</dd>
+      </div>
+      <div>
+        <dt>Current streak</dt>
+        <dd>{{ profile.streak.current }} {{ profile.streak.current === 1 ? 'day' : 'days' }}</dd>
+      </div>
+      <div>
+        <dt>Best streak</dt>
+        <dd>{{ profile.streak.best }} {{ profile.streak.best === 1 ? 'day' : 'days' }}</dd>
+      </div>
+      <div>
+        <dt>Worlds mastered</dt>
+        <dd>{{ store.masteredCount() }} / {{ store.worlds().length }}</dd>
+      </div>
+      <div>
+        <dt>Enlisted</dt>
+        <dd>{{ profile.createdAt | date: 'mediumDate' }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="panel data" aria-labelledby="data-heading">
+    <h2 id="data-heading">Your data</h2>
+    <p class="muted">
+      Progress is stored only in this browser. Clearing browser data or switching devices loses it,
+      unless you export a backup.
+    </p>
+
+    <p class="persistence">
+      Storage protection:
+      @switch (persistence.state()) {
+        @case ('persisted') {
+          <span class="badge badge-success">Protected</span>
+        }
+        @case ('best-effort') {
+          <span class="badge badge-muted">Not protected</span>
+          <button class="btn" type="button" (click)="protectStorage()">Protect my progress</button>
+        }
+        @case ('unsupported') {
+          <span class="badge badge-muted">Not available in this browser</span>
+        }
+        @default {
+          <span class="badge badge-muted">Checking…</span>
+        }
+      }
+    </p>
+
+    <div class="actions">
+      <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="exportProgress()">
+        Export backup
+      </button>
+
+      <input
+        id="import-file"
+        class="visually-hidden"
+        type="file"
+        accept="application/json,.json"
+        [disabled]="busy()"
+        (change)="importProgress($event)"
+      />
+      <label class="btn" for="import-file">Import backup</label>
+    </div>
+    <p class="muted note">Importing a backup replaces your current progress.</p>
+
+    <p class="message" aria-live="polite">
+      @if (message(); as m) {
+        <span
+          class="status"
+          [class.status-success]="m.kind === 'success'"
+          [class.status-error]="m.kind === 'error'"
+        >
+          {{ m.text }}
+        </span>
+      }
+    </p>
+  </section>
+
+  <section class="panel danger" aria-labelledby="danger-heading">
+    <h2 id="danger-heading">Reset progress</h2>
+    <p class="muted">Permanently deletes your profile, XP and mastery from this browser.</p>
+    @if (confirmingReset()) {
+      <p role="alert">This cannot be undone. Export a backup first if you might want it back.</p>
+      <div class="actions">
+        <button class="btn btn-danger" type="button" [disabled]="busy()" (click)="confirmReset()">
+          Yes, delete everything
+        </button>
+        <button class="btn" type="button" (click)="confirmingReset.set(false)">Cancel</button>
+      </div>
+    } @else {
+      <button class="btn btn-danger" type="button" (click)="confirmingReset.set(true)">
+        Reset progress…
+      </button>
+    }
+  </section>
+}

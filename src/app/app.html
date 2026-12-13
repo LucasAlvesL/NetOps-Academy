@@ -1,0 +1,41 @@
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="topbar">
+  <a class="brand" routerLink="/">
+    <span class="brand-mark" aria-hidden="true">&gt;_</span>
+    <span>NetOps <span class="brand-accent">Academy</span></span>
+  </a>
+
+  @if (store.profile(); as profile) {
+    <nav class="nav" aria-label="Main">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page"
+        >Campaign</a
+      >
+      <a routerLink="/labs" routerLinkActive="active" ariaCurrentWhenActive="page">Labs</a>
+      <a routerLink="/review" routerLinkActive="active" ariaCurrentWhenActive="page">
+        Review
+        @if (learning.dueCards().length; as due) {
+          <span class="badge badge-accent" [attr.aria-label]="due + ' due'">{{ due }}</span>
+        }
+      </a>
+      <a routerLink="/profile" routerLinkActive="active" ariaCurrentWhenActive="page">Profile</a>
+    </nav>
+
+    <p class="operator">
+      <span class="mono">{{ profile.callsign }}</span>
+      <span class="badge badge-accent">{{ store.rank().title }} · {{ profile.xp }} XP</span>
+    </p>
+  }
+</header>
+
+@if (store.storageError(); as error) {
+  <p class="storage-banner" role="alert">{{ error }}</p>
+}
+
+<main id="main" class="content" tabindex="-1">
+  <router-outlet />
+</main>

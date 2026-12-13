@@ -1,0 +1,142 @@
+<article class="step lab" [class.workspace]="layout() === 'workspace'">
+  <div class="lab-brief">
+    <ng-content />
+    @if (layout() === 'step') {
+      <p class="eyebrow">Lab</p>
+      <h2 class="step-title">{{ step().title }}</h2>
+    }
+    <p><app-rich-text [text]="step().objective" /></p>
+
+    <section aria-labelledby="objectives-heading">
+      <h3 id="objectives-heading" class="small-heading">Objectives</h3>
+      <ul class="objectives">
+        @for (check of step().checks; track $index; let i = $index) {
+          @let result = report()?.results?.[i];
+          <li [class.pass]="result?.passed" [class.fail]="result && !result.passed">
+            <span class="mark" aria-hidden="true">{{
+              result ? (result.passed ? '✓' : '✗') : '○'
+            }}</span>
+            <span>
+              {{ check.description }}
+              @if (result) {
+                <span class="visually-hidden">{{ result.passed ? '(passed)' : '(not yet)' }}</span>
+                @if (!result.passed) {
+                  <span class="observed mono">Observed: {{ result.observed }}</span>
+                }
+              }
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+
+  <div class="lab-tools">
+    @if (snapshot(); as snap) {
+      <app-topology-view
+        [snapshot]="snap"
+        [selected]="device()"
+        [activeLinks]="activeLinks()"
+        [pulse]="pulse()"
+        (selectDevice)="select($event)"
+      />
+    } @else {
+      <p class="muted" role="status">Starting the lab network…</p>
+    }
+
+    @if (error(); as message) {
+      <p class="status status-error" role="alert">
+        {{ message }} Use <strong>Reset lab</strong> to start over.
+      </p>
+    }
+
+    <div class="panels" role="group" aria-label="Lab tools">
+      <button
+        type="button"
+        class="panel-tab"
+        [class.active]="panel() === 'console'"
+        [attr.aria-pressed]="panel() === 'console'"
+        (click)="panel.set('console')"
+      >
+        Console
+      </button>
+      <button
+        type="button"
+        class="panel-tab"
+        [class.active]="panel() === 'packets'"
+        [attr.aria-pressed]="panel() === 'packets'"
+        (click)="panel.set('packets')"
+      >
+        Packets <span class="badge badge-muted">{{ frames().length }}</span>
+      </button>
+    </div>
+
+    <app-console-view
+      [hidden]="panel() !== 'console'"
+      [consoles]="step().consoles"
+      [device]="device()"
+      (deviceChange)="select($event)"
+      [prompt]="prompt()"
+      [busy]="busy()"
+      [execute]="execute"
+      [complete]="completeLine"
+    />
+
+    @if (panel() === 'packets' && snapshot(); as snap) {
+      <section class="console" aria-label="Packet capture">
+        <app-packet-inspector [frames]="frames()" [links]="snap.links" [inspect]="inspectFrame" />
+      </section>
+    }
+  </div>
+
+  <div class="lab-actions">
+    @if (passed()) {
+      <p class="feedback feedback-success" role="status">
+        <span class="feedback-title">All objectives met.</span>
+        The network now does what it should, and you proved it.
+      </p>
+      @if (layout() === 'step') {
+        <div class="step-actions">
+          <button type="button" class="btn btn-primary" (click)="finish()">Continue</button>
+        </div>
+      }
+    } @else {
+      <div class="step-actions">
+        <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="runChecks()">
+          {{ layout() === 'workspace' ? 'Submit' : 'Run checks' }}
+        </button>
+        <button type="button" class="btn" [disabled]="busy()" (click)="reset()">Reset lab</button>
+        @if (wrongAttempts() > 0) {
+          <span class="muted">Check runs that failed: {{ wrongAttempts() }}</span>
+        }
+      </div>
+      @if (failedCount() > 0) {
+        <p class="feedback feedback-error" role="status">
+          <span class="feedback-title">
+            {{ failedCount() }} objective{{ failedCount() === 1 ? '' : 's' }} not met yet.
+          </span>
+          Read the observed state above: it shows what the network is doing now.
+        </p>
+      }
+
+      @if (revealed()) {
+        <div class="feedback feedback-info">
+          <span class="feedback-title">One working fix (this lab now earns no XP)</span>
+          <ul class="solution">
+            @for (cmd of step().solution; track $index) {
+              <li class="mono">{{ cmd.device }}: {{ cmd.command }}</li>
+            }
+          </ul>
+          Type it yourself, then run the checks.
+        </div>
+      } @else {
+        <app-hint-ladder
+          [hints]="step().hints"
+          [(shown)]="hintsShown"
+          [revealAllowed]="revealAllowed()"
+          (reveal)="reveal()"
+        />
+      }
+    }
+  </div>
+</article>

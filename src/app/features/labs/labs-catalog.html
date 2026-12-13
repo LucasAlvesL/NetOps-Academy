@@ -1,0 +1,132 @@
+<header class="header">
+  <p class="eyebrow">Hands-on</p>
+  <h1>Labs</h1>
+  <p class="lead">
+    Broken networks and live incidents. Pick one, read the ticket, fix it in the simulator, then
+    read the write-up.
+  </p>
+</header>
+
+<section class="panel summary" aria-label="Your progress">
+  <div class="solved">
+    <span class="solved-count">{{ solved() }}</span>
+    <span class="muted">/ {{ total }} solved</span>
+  </div>
+  <ul class="bars">
+    @for (t of totals(); track t.difficulty) {
+      <li>
+        <span class="diff" [class]="'diff diff-' + t.difficulty">{{ t.difficulty }}</span>
+        <span class="bar" aria-hidden="true">
+          <span
+            class="fill"
+            [class]="'fill fill-' + t.difficulty"
+            [style.width.%]="t.total ? (t.solved / t.total) * 100 : 0"
+          ></span>
+        </span>
+        <span class="mono">{{ t.solved }}/{{ t.total }}</span>
+      </li>
+    }
+  </ul>
+</section>
+
+<section class="filters" aria-label="Filter labs">
+  <input
+    class="search"
+    type="search"
+    placeholder="Search labs"
+    aria-label="Search labs"
+    [value]="query()"
+    (input)="onQuery($event)"
+  />
+  <select aria-label="Difficulty" [value]="difficulty()" (change)="onSelect($event, 'difficulty')">
+    <option value="all">All difficulties</option>
+    @for (d of difficulties; track d) {
+      <option [value]="d">{{ d }}</option>
+    }
+  </select>
+  <select aria-label="Status" [value]="status()" (change)="onSelect($event, 'status')">
+    <option value="all">Any status</option>
+    <option value="new">New</option>
+    <option value="attempted">Attempted</option>
+    <option value="solved">Solved</option>
+  </select>
+  <select aria-label="World" [value]="worldId()" (change)="onSelect($event, 'world')">
+    <option value="all">All worlds</option>
+    @for (w of worlds; track w.id) {
+      <option [value]="w.id">World {{ w.index }}: {{ w.title }}</option>
+    }
+  </select>
+</section>
+
+<div class="tags" role="group" aria-label="Topics">
+  @for (t of tags; track t) {
+    <button
+      type="button"
+      class="tag"
+      [class.active]="tag() === t"
+      [attr.aria-pressed]="tag() === t"
+      (click)="toggleTag(t)"
+    >
+      {{ t }}
+    </button>
+  }
+</div>
+
+<p class="muted count" role="status">{{ rows().length }} lab{{ rows().length === 1 ? '' : 's' }}</p>
+
+@if (rows().length > 0) {
+  <table class="labs">
+    <thead>
+      <tr>
+        <th scope="col"><span class="visually-hidden">Status</span></th>
+        <th scope="col">Lab</th>
+        <th scope="col">Topics</th>
+        <th scope="col">Difficulty</th>
+        <th scope="col">Time</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.entry.key) {
+        <tr [class.solved]="row.status === 'solved'">
+          <td class="state">
+            @switch (row.status) {
+              @case ('solved') {
+                <span class="mark mark-solved" aria-hidden="true">✓</span>
+                <span class="visually-hidden">Solved</span>
+              }
+              @case ('attempted') {
+                <span class="mark mark-attempted" aria-hidden="true">◐</span>
+                <span class="visually-hidden">Attempted</span>
+              }
+              @default {
+                <span class="visually-hidden">New</span>
+              }
+            }
+          </td>
+          <td>
+            <a class="title" [routerLink]="['/labs', row.entry.key]">{{ row.entry.lab.title }}</a>
+            <span class="world muted">World {{ row.world?.index }} · {{ row.world?.title }}</span>
+          </td>
+          <td>
+            <span class="row-tags">
+              @for (t of row.entry.lab.tags; track t) {
+                <span class="badge badge-muted">{{ t }}</span>
+              }
+            </span>
+          </td>
+          <td>
+            <span [class]="'diff diff-' + row.entry.lab.difficulty">{{
+              row.entry.lab.difficulty
+            }}</span>
+          </td>
+          <td class="mono">{{ row.entry.lab.minutes }} min</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+} @else {
+  <div class="panel empty">
+    <p>No lab matches these filters.</p>
+    <button type="button" class="btn" (click)="clearFilters()">Clear filters</button>
+  </div>
+}

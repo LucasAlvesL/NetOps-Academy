@@ -1,0 +1,66 @@
+:host {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+
+  div {
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-2);
+  }
+
+  dt {
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+}
+
+.persistence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* The real file input is visually hidden; show its focus ring on the label styled as a button. */
+input[type='file']:focus-visible + label {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+input[type='file']:disabled + label {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.note {
+  font-size: 0.85rem;
+  margin-top: var(--space-2);
+}
+
+.message {
+  margin: var(--space-3) 0 0;
+  min-height: 1rem;
+}
+
+.danger {
+  border-color: color-mix(in srgb, var(--color-danger) 50%, transparent);
+}

@@ -1,0 +1,148 @@
+@if (mission(); as m) {
+  @if (!unlocked()) {
+    <p class="status status-warning" role="alert">
+      This mission is still locked. Complete the previous mission in this world first.
+    </p>
+  } @else {
+    <header class="lesson-bar">
+      <a class="close" [routerLink]="['/world', worldId()]" aria-label="Leave the mission">✕</a>
+      <div class="meter" aria-hidden="true">
+        <div class="meter-fill" [style.width.%]="progress() * 100"></div>
+      </div>
+      <p class="muted step-count">
+        @if (completion()) {
+          Done
+        } @else {
+          {{ index() + 1 }} / {{ steps().length }}
+        }
+      </p>
+    </header>
+    <h1 class="visually-hidden">{{ m.title }}</h1>
+
+    <section
+      #stage
+      class="panel stage"
+      [class.wide]="current()[0]?.kind === 'lab' || current()[0]?.kind === 'guided'"
+      tabindex="-1"
+      [attr.aria-label]="m.title + ', step ' + (index() + 1)"
+    >
+      @if (completion(); as c) {
+        <div class="results">
+          <p class="eyebrow">Debrief complete</p>
+          <h2>Mission accomplished</h2>
+          <dl class="stats">
+            <div>
+              <dt>Score</dt>
+              <dd>{{ c.score | percent }}</dd>
+            </div>
+            <div>
+              <dt>XP earned</dt>
+              <dd>+{{ c.xpEarned }}</dd>
+            </div>
+            <div>
+              <dt>Hints used</dt>
+              <dd>{{ c.hintsUsed }}</dd>
+            </div>
+          </dl>
+          @if (c.isReplay) {
+            <p class="muted">
+              Replays earn a quarter of the XP. Your best score so far:
+              {{ (c.score > c.previousBest ? c.score : c.previousBest) | percent }}.
+            </p>
+          }
+          @if (reviewedConcepts().length > 0) {
+            <p>
+              Added to your review deck: <strong>{{ reviewedConcepts().join(', ') }}</strong>. They
+              will come back when you are about to forget them; that is when reviewing works best.
+            </p>
+          }
+          @if (challenges().length > 0) {
+            <section class="challenge" aria-labelledby="challenge-heading">
+              <p class="eyebrow">Now prove it</p>
+              <h3 id="challenge-heading">Challenge in Labs</h3>
+              <p class="muted">
+                No guide this time: a broken network, a ticket, and the simulator. Solve it to earn
+                its XP.
+              </p>
+              <ul>
+                @for (c of challenges(); track c.key) {
+                  <li>
+                    <a [routerLink]="['/labs', c.key]">{{ c.lab.title }}</a>
+                    <span class="muted"> · {{ c.lab.difficulty }} · {{ c.lab.minutes }} min</span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+          <div class="step-actions">
+            @if (nextMission(); as next) {
+              <a class="btn btn-primary" [routerLink]="['/world', worldId(), 'mission', next.id]">
+                Next mission: {{ next.title }}
+              </a>
+            } @else if (worldComplete()) {
+              <a class="btn btn-primary" [routerLink]="['/world', worldId(), 'mastery']">
+                Take the mastery check
+              </a>
+            }
+            <button type="button" class="btn" (click)="restart()">Replay mission</button>
+            <a class="btn" [routerLink]="['/world', worldId()]">Back to the world</a>
+          </div>
+        </div>
+      } @else {
+        @for (step of current(); track step.id) {
+          @switch (step.kind) {
+            @case ('briefing') {
+              <app-briefing-step [step]="step" (done)="onStepDone(step, $event)" />
+            }
+            @case ('explain') {
+              <app-explain-step [step]="step" (done)="onStepDone(step, $event)" />
+            }
+            @case ('guided') {
+              <app-guided-step [step]="step" (done)="onStepDone(step, $event)" />
+            }
+            @case ('predict') {
+              <app-predict-step [step]="step" (done)="onStepDone(step, $event)" />
+            }
+            @case ('worked-example') {
+              <app-worked-example-step [step]="step" (done)="onStepDone(step, $event)" />
+            }
+            @case ('question') {
+              <app-question-step [step]="step" (done)="onStepDone(step, $event)" />
+            }
+            @case ('timeline') {
+              <app-timeline-step [step]="step" (done)="onStepDone(step, $event)" />
+            }
+            @case ('lab') {
+              <app-lab-step
+                [step]="step"
+                (graded)="onLabGraded(step, $event)"
+                (done)="onStepDone(step, $event)"
+              />
+            }
+            @case ('debrief') {
+              <app-debrief-step [step]="step" (done)="onStepDone(step, $event)" />
+            }
+          }
+        } @empty {
+          @if (saving()) {
+            <p role="status">Saving your results…</p>
+          } @else if (saveError()) {
+            <p class="status status-error" role="alert">
+              Your results could not be saved in this browser.
+            </p>
+            <div class="step-actions">
+              <button type="button" class="btn btn-primary" (click)="save()">Try again</button>
+            </div>
+          }
+        }
+      }
+    </section>
+    @if (!completion()) {
+      <p class="muted note">
+        Leaving a mission midway discards that run. Results are saved at the end.
+      </p>
+    }
+  }
+} @else {
+  <p class="status status-error" role="alert">That mission does not exist.</p>
+}

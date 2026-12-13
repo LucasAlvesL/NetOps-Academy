@@ -1,0 +1,238 @@
+.scenario {
+  --proto-arp: #9a5b00;
+  --proto-icmp: #2350c8;
+  --proto-tcp: #7b3fc4;
+  --proto-http: #b0306a;
+  --proto-udp: #0f7a80;
+  --proto-dhcp: #18733d;
+  --proto-dns: #a8421c;
+
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-2);
+}
+
+.goal {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* The packet layer sits exactly over the topology SVG (same viewBox, same box). */
+.stage {
+  position: relative;
+}
+
+.packets {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.packet {
+  animation: glide var(--glide) ease-in-out forwards;
+
+  circle {
+    stroke: var(--color-surface);
+    stroke-width: 3;
+  }
+
+  text {
+    fill: #fff;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    text-anchor: middle;
+  }
+}
+
+@keyframes glide {
+  from {
+    transform: translate(var(--fx), var(--fy));
+  }
+  to {
+    transform: translate(var(--tx), var(--ty));
+  }
+}
+
+/* Reduced motion: packets jump to where they are going. */
+.still .packet {
+  animation: none;
+  transform: translate(var(--tx), var(--ty));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .packet {
+    animation: none;
+    transform: translate(var(--tx), var(--ty));
+  }
+}
+
+@each $p in arp, icmp, tcp, http, udp, dhcp, dns {
+  .proto-#{$p} circle,
+  .dot.proto-#{$p} {
+    fill: var(--proto-#{$p});
+    background: var(--proto-#{$p});
+  }
+  .proto-text-#{$p} {
+    color: var(--proto-#{$p});
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+}
+
+.dot {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+}
+
+.caption {
+  min-height: 4.5rem;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--color-accent);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--color-surface);
+
+  p {
+    margin: 0 0 var(--space-1);
+  }
+
+  .eyebrow {
+    margin-bottom: var(--space-1);
+  }
+}
+
+.frame {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+
+  .summary {
+    flex-basis: 100%;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    word-break: break-word;
+  }
+}
+
+.terminal {
+  max-height: 9rem;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--term-bg);
+  color: var(--term-text);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+
+  .line {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+
+    &.cmd {
+      color: var(--term-cmd);
+    }
+
+    &.err {
+      color: var(--term-err);
+    }
+  }
+}
+
+.tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--space-3);
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--color-surface);
+    font-size: 0.8rem;
+  }
+
+  caption {
+    padding-bottom: var(--space-1);
+    font-weight: 700;
+    text-align: left;
+  }
+
+  th,
+  td {
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border);
+    text-align: left;
+  }
+
+  th {
+    color: var(--color-text-muted);
+  }
+
+  tr.fresh td {
+    background: var(--color-accent-soft);
+    font-weight: 700;
+  }
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+
+  .play {
+    min-width: 6rem;
+  }
+
+  .progress {
+    margin-left: auto;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.speeds {
+  display: inline-flex;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.speed {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+
+  &.active {
+    background: var(--color-text);
+    color: var(--color-surface);
+  }
+}

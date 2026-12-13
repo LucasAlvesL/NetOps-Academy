@@ -1,0 +1,374 @@
+/* NetOps Academy — global design tokens and base styles (dark "SOC console" theme). */
+
+:root {
+  color-scheme: light;
+
+  /* Light, friendly palette (Brilliant-style): white cards on a soft grey page, ink text,
+     green for progress and primary actions. Every text colour is at least 4.5:1 on all surfaces. */
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-surface-2: #f0f2f5;
+  --color-border: #e1e4ea;
+  /* Edges of interactive controls: at least 3:1 against every surface (WCAG 1.4.11). */
+  --color-border-control: #737886;
+  --color-text: #16171a;
+  --color-text-muted: #575c69;
+  --color-accent: #18733d;
+  --color-accent-strong: #11592f;
+  --color-on-accent: #ffffff;
+  --color-link: #2350c8;
+  --color-success: #18733d;
+  --color-warning: #9a5b00;
+  --color-danger: #c4302b;
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  --color-warning-soft: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  --color-danger-soft: color-mix(in srgb, var(--color-danger) 10%, transparent);
+
+  /* Terminals stay dark, like a real console. */
+  --term-bg: #15171c;
+  --term-surface: #1f222a;
+  --term-border: #2c3038;
+  --term-text: #e8eaef;
+  --term-muted: #a7adbb;
+  --term-prompt: #5ee08e;
+  --term-cmd: #7cc4ff;
+  --term-err: #ff8a80;
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Consolas, 'Liberation Mono', monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --content-width: 76rem;
+  --transition: 150ms ease;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  margin: 0 0 var(--space-3);
+}
+
+p {
+  margin: 0 0 var(--space-3);
+}
+
+h1,
+h2 {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+a {
+  color: var(--color-link);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+code,
+.mono {
+  font-family: var(--font-mono);
+}
+
+.eyebrow {
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: var(--space-2);
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: 0 1px 2px rgba(22, 23, 26, 0.04);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  /* Raised, tactile buttons that press down when clicked. */
+  box-shadow: 0 3px 0 var(--color-border);
+  transition:
+    background var(--transition),
+    border-color var(--transition),
+    box-shadow var(--transition),
+    transform var(--transition);
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-text-muted);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--color-border);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: 0 3px 0 var(--color-accent-strong);
+
+  &:hover:not(:disabled) {
+    background: var(--color-accent-strong);
+    border-color: var(--color-accent-strong);
+  }
+
+  &:active:not(:disabled) {
+    box-shadow: 0 1px 0 var(--color-accent-strong);
+  }
+}
+
+.btn-danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+/* Badges */
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.badge-accent {
+  color: var(--color-accent);
+}
+
+.badge-success {
+  color: var(--color-success);
+}
+
+.badge-muted {
+  color: var(--color-text-muted);
+}
+
+/* Form fields */
+.field {
+  display: grid;
+  gap: var(--space-2);
+
+  label {
+    font-weight: 600;
+  }
+
+  input {
+    min-height: 2.75rem;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+    font-family: var(--font-mono);
+  }
+
+  input[aria-invalid='true'] {
+    border-color: var(--color-danger);
+  }
+}
+
+.field-error {
+  color: var(--color-danger);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.status {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+}
+
+.status-success {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.status-error {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.status-warning {
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+/* Mission steps */
+.step {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.step-title {
+  font-size: 1.35rem;
+  margin: 0;
+}
+
+.step-prompt {
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+.step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.feedback {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+}
+
+.feedback-success {
+  border-left-color: var(--color-success);
+}
+
+.feedback-error {
+  border-left-color: var(--color-danger);
+}
+
+.feedback-info {
+  border-left-color: var(--color-accent);
+}
+
+.feedback-title {
+  display: block;
+  font-weight: 700;
+  margin-bottom: var(--space-1);
+}
+
+.feedback-success .feedback-title {
+  color: var(--color-success);
+}
+
+.feedback-error .feedback-title {
+  color: var(--color-danger);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Lab workspace uses the full window width: the simulator needs room. */
+.content.content:has(app-lab-workspace) {
+  max-width: 120rem;
+}
+
+/* Lessons: the step's main action sits in a bar pinned to the bottom of the card while it scrolls. */
+app-mission-player .stage .step-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-inline: calc(-1 * var(--space-8));
+  padding: var(--space-4) var(--space-8);
+  border-top: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+app-mission-player .stage .step-actions:last-child {
+  margin-bottom: calc(-1 * var(--space-8));
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+@media (max-width: 600px) {
+  app-mission-player .stage .step-actions {
+    margin-inline: calc(-1 * var(--space-4));
+    padding-inline: var(--space-4);
+  }
+
+  app-mission-player .stage .step-actions:last-child {
+    margin-bottom: calc(-1 * var(--space-4));
+  }
+}

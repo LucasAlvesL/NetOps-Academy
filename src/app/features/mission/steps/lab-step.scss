@@ -1,0 +1,121 @@
+.small-heading {
+  font-size: 0.95rem;
+  margin-bottom: var(--space-2);
+}
+
+.objectives {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: var(--space-3);
+  }
+
+  .mark {
+    font-family: var(--font-mono);
+    color: var(--color-text-muted);
+  }
+
+  .pass .mark {
+    color: var(--color-success);
+  }
+
+  .fail .mark {
+    color: var(--color-danger);
+  }
+
+  .observed {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+  }
+}
+
+.console {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border-color: var(--term-border);
+  background: var(--term-bg);
+  color: var(--term-text);
+}
+
+.panels {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: calc(-1 * var(--space-4) + var(--space-1));
+}
+
+.panel-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-bottom: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &.active {
+    background: var(--color-surface);
+    border-color: var(--color-border-control);
+    color: var(--color-text);
+    box-shadow: inset 0 3px 0 var(--color-accent);
+  }
+}
+
+.busy {
+  font-size: 0.85rem;
+}
+
+.solution {
+  margin: var(--space-2) 0;
+  padding-left: var(--space-6);
+}
+
+/* Labs catalog workspace: brief and actions on the left, tools on the right. */
+.lab.workspace {
+  display: grid;
+  grid-template-columns: minmax(22rem, 2fr) minmax(0, 3fr);
+  --topology-max-height: 32rem;
+  grid-template-areas:
+    'brief tools'
+    'actions tools';
+  align-items: start;
+  gap: var(--space-6);
+  max-width: none;
+
+  .lab-brief {
+    grid-area: brief;
+  }
+  .lab-tools {
+    grid-area: tools;
+    position: sticky;
+    top: var(--space-4);
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  --console-height: clamp(18rem, 42vh, 34rem);
+  .lab-actions {
+    grid-area: actions;
+  }
+
+  @media (max-width: 1100px) {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'brief' 'tools' 'actions';
+
+    .lab-tools {
+      position: static;
+    }
+  }
+}

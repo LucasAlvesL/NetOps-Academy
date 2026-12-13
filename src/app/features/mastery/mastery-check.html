@@ -1,0 +1,89 @@
+<a class="back" [routerLink]="['/world', worldId()]">← Back to the world</a>
+
+@if (world(); as w) {
+  <header>
+    <p class="eyebrow">World {{ w.index }} · mastery check</p>
+    <h1>{{ w.title }}</h1>
+  </header>
+
+  @switch (phase()) {
+    @case ('intro') {
+      <section class="panel">
+        @if (ready()) {
+          <h2>{{ testingOut() ? 'Already know this? Test out' : 'Prove it' }}</h2>
+          @if (testingOut()) {
+            <p class="muted">
+              You have not finished this world's missions. Pass the check to skip ahead; fail it and
+              nothing is lost, the missions will teach you what you missed.
+            </p>
+          }
+          <ul class="rules">
+            <li>Questions from every mission in this world, mixed together.</li>
+            <li>No hints, and one attempt per question.</li>
+            <li>Score {{ threshold | percent }} or more to unlock the next world.</li>
+            <li>You can retake it as often as you like. Your best score counts.</li>
+          </ul>
+          <button type="button" class="btn btn-primary" (click)="start()">Start the check</button>
+        } @else {
+          <h2>Not available yet</h2>
+          <p>This world's missions are still being prepared.</p>
+          <a class="btn" [routerLink]="['/world', w.id]">See the missions</a>
+        }
+      </section>
+    }
+    @case ('quiz') {
+      <p class="muted" role="status">Question {{ index() + 1 }} of {{ questions().length }}</p>
+      <section class="panel">
+        @for (question of current(); track question.id) {
+          <app-question-step [step]="question" mode="quiz" (done)="answered(question, $event)" />
+        }
+      </section>
+    }
+    @case ('saving') {
+      <section class="panel">
+        @if (saveError()) {
+          <p class="status status-error" role="alert">Your result could not be saved.</p>
+          <button type="button" class="btn btn-primary" (click)="finish()">Try again</button>
+        } @else {
+          <p role="status">Saving your result…</p>
+        }
+      </section>
+    }
+    @case ('result') {
+      @if (attempt(); as a) {
+        <section class="panel">
+          <h2>{{ a.passed ? 'World mastered' : 'Not mastered yet' }}</h2>
+          <p
+            class="status"
+            [class.status-success]="a.passed"
+            [class.status-warning]="!a.passed"
+            role="status"
+          >
+            You scored {{ a.score | percent }} ({{ correct() }} of {{ questions().length }}).
+            @if (a.xpEarned > 0) {
+              +{{ a.xpEarned }} XP.
+            }
+          </p>
+          @if (missedTitles().length > 0) {
+            <p>
+              Concepts to revisit: <strong>{{ missedTitles().join(', ') }}</strong>.
+            </p>
+          }
+          <div class="step-actions">
+            @if (a.passed && nextWorld(); as next) {
+              <a class="btn btn-primary" [routerLink]="['/world', next.id]"
+                >Enter {{ next.title }}</a
+              >
+            } @else if (!a.passed) {
+              <a class="btn btn-primary" [routerLink]="['/world', w.id]">Replay a mission</a>
+              <button type="button" class="btn" (click)="start()">Retake the check</button>
+            }
+            <a class="btn" routerLink="/">Campaign map</a>
+          </div>
+        </section>
+      }
+    }
+  }
+} @else {
+  <p class="status status-error" role="alert">That world does not exist.</p>
+}

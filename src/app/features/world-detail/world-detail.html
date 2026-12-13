@@ -1,0 +1,124 @@
+<a class="back" routerLink="/">← Campaign map</a>
+
+@if (status(); as s) {
+  <header class="header">
+    <p class="eyebrow">World {{ s.world.index }} · mastery {{ s.mastery | percent }}</p>
+    <h1>{{ s.world.title }}</h1>
+    <p class="lead">{{ s.world.briefing }}</p>
+  </header>
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="topics-heading">
+      <h2 id="topics-heading">What you will master</h2>
+      <ul class="topics">
+        @for (topic of s.world.topics; track topic) {
+          <li>{{ topic }}</li>
+        }
+      </ul>
+    </section>
+
+    <section class="panel boss" aria-labelledby="boss-heading">
+      <p class="eyebrow">Boss scenario</p>
+      <h2 id="boss-heading">{{ s.world.boss }}</h2>
+      <p class="muted">
+        You face the boss after the missions. Clear it and the mixed review to reach mastery and
+        unlock the next world.
+      </p>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="missions-heading">
+    <h2 id="missions-heading">Your path</h2>
+    @if (missions().length > 0) {
+      <ol class="missions">
+        @for (entry of missions(); track entry.mission.id; let i = $index) {
+          <li
+            class="mission"
+            [class.locked]="entry.state === 'locked'"
+            [class.done]="entry.state === 'completed'"
+            [class.current]="entry.mission.id === currentId()"
+          >
+            <span class="node" aria-hidden="true">
+              @switch (entry.state) {
+                @case ('completed') {
+                  ✓
+                }
+                @case ('locked') {
+                  🔒
+                }
+                @default {
+                  {{ i + 1 }}
+                }
+              }
+            </span>
+            <div class="mission-info">
+              <h3>{{ entry.mission.title }}</h3>
+              <p class="muted">
+                {{ entry.mission.summary }} · about {{ entry.mission.minutes }} min
+              </p>
+              <p class="parts">
+                @for (part of entry.parts; track part) {
+                  <span class="part">{{ part }}</span>
+                }
+              </p>
+            </div>
+            @switch (entry.state) {
+              @case ('completed') {
+                <span class="badge badge-success">Best {{ entry.bestScore | percent }}</span>
+                <a class="btn" [routerLink]="['/world', s.world.id, 'mission', entry.mission.id]"
+                  >Replay</a
+                >
+              }
+              @case ('available') {
+                <a
+                  class="btn btn-primary"
+                  [routerLink]="['/world', s.world.id, 'mission', entry.mission.id]"
+                  >Start</a
+                >
+              }
+              @case ('locked') {
+                <span class="badge badge-muted">Locked</span>
+              }
+            }
+          </li>
+        }
+        <li class="mission mastery">
+          <span class="node" aria-hidden="true">★</span>
+          <div class="mission-info">
+            <h3>Mastery check</h3>
+            <p class="muted">
+              Mixed questions from the whole world, no hints. Score 80% to unlock the next world.
+            </p>
+          </div>
+          @if (allMissionsDone()) {
+            <a class="btn btn-primary" [routerLink]="['/world', s.world.id, 'mastery']">
+              {{ s.mastered ? 'Retake' : 'Take the check' }}
+            </a>
+          } @else {
+            <a class="btn" [routerLink]="['/world', s.world.id, 'mastery']">
+              Already know this? Test out
+            </a>
+          }
+        </li>
+      </ol>
+    } @else {
+      <p class="status coming-soon" role="status">
+        Missions for this world are still being prepared and will appear here.
+      </p>
+    }
+  </section>
+
+  <section class="panel" aria-labelledby="loop-heading">
+    <h2 id="loop-heading">How every mission works</h2>
+    <ol class="loop">
+      @for (step of missionLoop; track step.name) {
+        <li>
+          <strong>{{ step.name }}</strong>
+          <span class="muted">{{ step.text }}</span>
+        </li>
+      }
+    </ol>
+  </section>
+} @else {
+  <p class="status status-error" role="alert">That world does not exist.</p>
+}

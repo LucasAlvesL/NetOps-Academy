@@ -1,0 +1,89 @@
+<article class="step guided">
+  <div class="coach">
+    <p class="eyebrow">Try it</p>
+    <h2 class="step-title">{{ step().title }}</h2>
+    <p><app-rich-text [text]="step().objective" /></p>
+
+    <ol class="tasks" aria-label="Steps">
+      @for (task of step().tasks; track $index; let i = $index) {
+        <li
+          class="task"
+          [class.done]="i < completed()"
+          [class.current]="i === completed()"
+          [attr.aria-current]="i === completed() ? 'step' : null"
+        >
+          <span class="mark" aria-hidden="true">{{ i < completed() ? '✓' : i + 1 }}</span>
+          <div class="body">
+            @if (i < completed()) {
+              <p class="ran">
+                <span class="visually-hidden">Done:</span>
+                <code>{{ task.command }}</code> on {{ task.device }}
+              </p>
+              <p class="explain"><app-rich-text [text]="task.explain" /></p>
+            } @else if (i === completed()) {
+              <p><app-rich-text [text]="task.why" /></p>
+              <p class="run-on muted">
+                Run this on <strong>{{ task.device }}</strong>:
+              </p>
+              <button type="button" class="command-chip" (click)="fill(task)">
+                <code>{{ task.command }}</code>
+                <span class="chip-hint">Put it in the console</span>
+              </button>
+              @if (nudge(); as message) {
+                <p class="status status-warning" role="status">
+                  <app-rich-text [text]="message" />
+                </p>
+              }
+            } @else {
+              <p class="muted">Step {{ i + 1 }}</p>
+            }
+          </div>
+        </li>
+      }
+    </ol>
+
+    @if (finished()) {
+      <p class="feedback feedback-success" role="status">
+        <span class="feedback-title">You did it yourself.</span>
+        Every command ran on a live network. Next, you will be asked about what you saw.
+      </p>
+    }
+  </div>
+
+  <div class="tools">
+    @if (snapshot(); as snap) {
+      <app-topology-view
+        [snapshot]="snap"
+        [selected]="device()"
+        [activeLinks]="activeLinks()"
+        [pulse]="pulse()"
+        (selectDevice)="select($event)"
+      />
+    } @else {
+      <p class="muted" role="status">Starting the network…</p>
+    }
+    @if (error(); as message) {
+      <p class="status status-error" role="alert">{{ message }}</p>
+    }
+    <app-console-view
+      inputId="guided-command"
+      [consoles]="step().consoles"
+      [device]="device()"
+      (deviceChange)="select($event)"
+      [prompt]="prompt()"
+      [busy]="busy()"
+      [execute]="execute"
+      [complete]="completeLine"
+      (ran)="onRan($event)"
+    />
+  </div>
+
+  <div class="step-actions">
+    @if (!finished()) {
+      <span class="muted">{{ completed() }} of {{ step().tasks.length }} done</span>
+    }
+    <button type="button" class="btn btn-primary" [disabled]="!finished()" (click)="finish()">
+      Continue
+    </button>
+  </div>
+</article>

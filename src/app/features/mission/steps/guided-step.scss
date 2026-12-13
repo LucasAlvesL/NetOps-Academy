@@ -1,0 +1,123 @@
+.guided {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  gap: var(--space-6);
+
+  .step-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    align-items: center;
+  }
+}
+
+.tools {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.tasks {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+
+  p {
+    margin: 0 0 var(--space-2);
+  }
+
+  &.current {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
+  }
+
+  &.done {
+    background: var(--color-surface-2);
+  }
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--color-border-control);
+  border-radius: 50%;
+  font-size: 0.85rem;
+  font-weight: 800;
+
+  .done & {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .current & {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+}
+
+.body {
+  min-width: 0;
+}
+
+.explain {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--color-accent);
+}
+
+.run-on {
+  font-size: 0.9rem;
+}
+
+.command-chip {
+  display: grid;
+  gap: 0.15rem;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--term-border);
+  border-radius: var(--radius-md);
+  background: var(--term-bg);
+  color: var(--term-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--color-border);
+
+  code {
+    color: var(--term-prompt);
+    font-family: var(--font-mono);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .chip-hint {
+    color: var(--term-muted);
+    font-size: 0.75rem;
+  }
+
+  &:hover,
+  &:focus-visible {
+    box-shadow:
+      0 3px 0 var(--color-border),
+      inset 0 0 0 2px var(--term-prompt);
+  }
+
+  &:active {
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+}

@@ -1,0 +1,134 @@
+:host {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.lesson-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 46rem;
+  margin: 0 auto;
+}
+
+.close {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: var(--color-text-muted);
+  font-size: 1.25rem;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--color-surface-2);
+    color: var(--color-text);
+  }
+}
+
+.meter {
+  flex: 1;
+  height: 0.75rem;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  background: var(--color-accent);
+  transition: width 300ms ease;
+}
+
+.step-count {
+  margin: 0;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One reading column, like a lesson card; labs get the full width. */
+.stage {
+  width: 100%;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: var(--space-8);
+
+  &.wide {
+    max-width: none;
+  }
+  @media (max-width: 600px) {
+    padding: var(--space-4);
+  }
+}
+
+.note {
+  text-align: center;
+}
+
+.stage:focus {
+  outline: none;
+}
+
+.stage:focus-visible {
+  outline: 3px solid var(--color-accent);
+}
+
+.results {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+
+  div {
+    min-width: 8rem;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-2);
+  }
+
+  dt {
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+  }
+
+  dd {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--color-accent);
+  }
+}
+
+.note {
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.challenge {
+  padding: var(--space-4) var(--space-6);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-soft);
+
+  h3 {
+    margin-bottom: var(--space-2);
+  }
+
+  ul {
+    margin: 0;
+    padding-left: var(--space-6);
+  }
+
+  a {
+    font-weight: 700;
+  }
+}

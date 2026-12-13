@@ -1,0 +1,63 @@
+@if (store.profile(); as profile) {
+  <section class="intro">
+    <p class="eyebrow">Campaign map</p>
+    <h1>
+      Welcome back, <span class="mono">{{ profile.callsign }}</span>
+    </h1>
+    <app-xp-bar [rank]="store.rank()" [xp]="profile.xp" />
+  </section>
+}
+
+@if (objective(); as current) {
+  <section class="panel objective" aria-labelledby="objective-heading">
+    <p class="eyebrow">Current objective</p>
+    <h2 id="objective-heading">World {{ current.world.index }}: {{ current.world.title }}</h2>
+    <p class="muted">{{ current.world.tagline }}</p>
+    <a class="btn btn-primary" [routerLink]="['/world', current.world.id]">Open briefing</a>
+  </section>
+}
+
+<section aria-labelledby="worlds-heading">
+  <h2 id="worlds-heading">Worlds</h2>
+  <p class="muted">
+    Each world ends with a boss scenario. Reach {{ threshold | percent }} mastery to unlock the next
+    one.
+  </p>
+
+  <ol class="worlds">
+    @for (entry of store.worlds(); track entry.world.id) {
+      <li class="world" [class.locked]="!entry.unlocked" [class.mastered]="entry.mastered">
+        <span class="world-index mono" aria-hidden="true">W{{ entry.world.index }}</span>
+
+        <div class="world-body">
+          <h3>
+            @if (entry.unlocked) {
+              <a [routerLink]="['/world', entry.world.id]">
+                <span class="visually-hidden">World {{ entry.world.index }}: </span>
+                {{ entry.world.title }}
+              </a>
+            } @else {
+              <span class="visually-hidden">World {{ entry.world.index }}: </span>
+              {{ entry.world.title }}
+            }
+          </h3>
+          <p class="muted">{{ entry.world.tagline }}</p>
+          <p class="boss"><span class="mono">BOSS</span> {{ entry.world.boss }}</p>
+        </div>
+
+        <div class="world-status">
+          @if (entry.mastered) {
+            <span class="badge badge-success">Mastered {{ entry.mastery | percent }}</span>
+          } @else if (entry.unlocked) {
+            <span class="badge badge-accent">Available</span>
+          } @else {
+            <span class="badge badge-muted">Locked</span>
+            <span class="lock-hint muted">
+              Needs {{ threshold | percent }} in World {{ entry.world.index - 1 }}
+            </span>
+          }
+        </div>
+      </li>
+    }
+  </ol>
+</section>
