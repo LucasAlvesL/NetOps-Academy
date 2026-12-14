@@ -12,12 +12,19 @@ networking mistakes. Then detect them, analyse them and shut them down.
 ![Free](https://img.shields.io/badge/price-free-1a7f37)
 ![No account](https://img.shields.io/badge/account-not%20needed-1a7f37)
 ![No tracking](https://img.shields.io/badge/data-stays%20in%20your%20browser-1a7f37)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 <img src="docs/screenshots/lab-console.png" alt="A lab: the ticket and objectives on the left; the network topology and a live Linux console on the right" width="900">
 
 </div>
 
 ---
+
+> [!NOTE]
+> **NetOps Academy is an open project with one goal: to make learning networking easy, and free for
+> everyone.** The code and the lessons are open, so anyone can use them, improve them or adapt them
+> for a class. If you have ever struggled to understand subnets or ARP, your fresh eyes are exactly
+> what this project needs; see [For contributors](#for-contributors).
 
 ## Why NetOps Academy?
 
@@ -248,6 +255,11 @@ The content tests in `src/app/content/catalog.spec.ts` and `glossary.spec.ts` en
 [TypeScript](https://www.typescriptlang.org/) · [Dexie](https://dexie.org/) (IndexedDB) ·
 [Zod](https://zod.dev/) (`zod/mini`) · [Vitest](https://vitest.dev/) ·
 [Prettier](https://prettier.io/)
+
+## License
+
+NetOps Academy is open source under the [MIT License](LICENSE). You are free to use, copy, modify and
+share it, including in classrooms, bootcamps and your own projects; just keep the copyright notice.
 
 ---
 
