@@ -1,4 +1,4 @@
-/* NetOps Academy — global design tokens and base styles (dark "SOC console" theme). */
+/* NetOps Academy — global design tokens and base styles, light and dark themes. */
 
 :root {
   color-scheme: light;
@@ -34,6 +34,16 @@
   --term-cmd: #7cc4ff;
   --term-err: #ff8a80;
 
+  /* Protocol colours in capture replays: badge text on surfaces, and packet dots with --proto-ink labels. */
+  --proto-arp: #9a5b00;
+  --proto-icmp: #2350c8;
+  --proto-tcp: #7b3fc4;
+  --proto-http: #b0306a;
+  --proto-udp: #0f7a80;
+  --proto-dhcp: #18733d;
+  --proto-dns: #a8421c;
+  --proto-ink: #ffffff;
+
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Consolas, 'Liberation Mono', monospace;
 
@@ -48,6 +58,56 @@
   --space-8: 2rem;
   --content-width: 76rem;
   --transition: 150ms ease;
+}
+
+/* Dark theme: lighter, desaturated tones rather than inverted ones. Every text colour is at least
+   4.5:1 on bg, surface and surface-2; control edges at least 3:1. Keep --color-bg in step with
+   THEME_COLOR in theme.service.ts. */
+@mixin dark-tokens {
+  color-scheme: dark;
+
+  --color-bg: #0f1115;
+  --color-surface: #171a21;
+  --color-surface-2: #1f232c;
+  --color-border: #2b303b;
+  --color-border-control: #6f7686;
+  --color-text: #e8eaef;
+  --color-text-muted: #a3a9b7;
+  --color-accent: #3dbb73;
+  --color-accent-strong: #2f9a5d;
+  --color-on-accent: #06140c;
+  --color-link: #8ab4f8;
+  --color-success: #4cc983;
+  --color-warning: #e2a640;
+  --color-danger: #ff8178;
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  --color-warning-soft: color-mix(in srgb, var(--color-warning) 16%, transparent);
+  --color-danger-soft: color-mix(in srgb, var(--color-danger) 14%, transparent);
+
+  /* Darker than the page, so the console still reads as its own surface. */
+  --term-bg: #0b0d10;
+  --term-surface: #161920;
+  --term-border: #2b303b;
+
+  --proto-arp: #e2a640;
+  --proto-icmp: #8ab4f8;
+  --proto-tcp: #c49bff;
+  --proto-http: #f58bb8;
+  --proto-udp: #5cc8cf;
+  --proto-dhcp: #4cc983;
+  --proto-dns: #ff9a6b;
+  --proto-ink: #0f1115;
+}
+
+/* An explicit choice wins; otherwise follow the operating system. */
+:root[data-theme='dark'] {
+  @include dark-tokens;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    @include dark-tokens;
+  }
 }
 
 *,
@@ -370,5 +430,26 @@ app-mission-player .stage .step-actions:last-child {
 
   app-mission-player .stage .step-actions:last-child {
     margin-bottom: calc(-1 * var(--space-4));
+  }
+}
+
+/* Thin progress bar: <span class="meter" role="progressbar"><span [style.width.%]></span></span>. */
+.meter {
+  display: block;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+  overflow: hidden;
+
+  > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-accent);
+    transition: width var(--transition);
+  }
+
+  &.full > span {
+    background: var(--color-success);
   }
 }

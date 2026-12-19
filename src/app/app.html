@@ -30,6 +30,16 @@
       <span class="badge badge-accent">{{ store.rank().title }} · {{ profile.xp }} XP</span>
     </p>
   }
+
+  <button
+    type="button"
+    class="theme-toggle"
+    [attr.aria-label]="theme.dark() ? 'Switch to light theme' : 'Switch to dark theme'"
+    [attr.title]="theme.dark() ? 'Switch to light theme' : 'Switch to dark theme'"
+    (click)="theme.toggle()"
+  >
+    <app-icon [name]="theme.dark() ? 'sun' : 'moon'" />
+  </button>
 </header>
 
 @if (store.storageError(); as error) {

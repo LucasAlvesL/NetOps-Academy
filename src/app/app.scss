@@ -75,6 +75,56 @@
   margin: 0 0 0 auto;
 }
 
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-left: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    color var(--transition),
+    border-color var(--transition);
+
+  &:hover {
+    color: var(--color-text);
+    border-color: var(--color-border-control);
+  }
+}
+
+/* With a profile, the operator block already sits at the far right; the switch follows it. */
+.operator + .theme-toggle {
+  margin-left: 0;
+}
+
+/* Tablets and phones: brand, rank and theme share the first row, nav takes the second. */
+@media (max-width: 56rem) {
+  .topbar {
+    column-gap: var(--space-3);
+  }
+
+  .nav {
+    order: 3;
+    width: 100%;
+  }
+}
+
+/* Phones: the callsign is on the profile page. */
+@media (max-width: 40rem) {
+  .topbar {
+    padding-inline: var(--space-4);
+  }
+
+  .operator .mono,
+  .brand-accent {
+    display: none; // "Academy": lets the theme switch fit on the first row
+  }
+}
+
 .storage-banner {
   margin: 0;
   padding: var(--space-3) var(--space-6);
