@@ -48,6 +48,27 @@ describe('LabRuntime', () => {
     expect(restarted.snapshot.devices.find((d) => d.id === 'pc2')?.address).toBeNull();
   });
 
+  it('previews objectives on a copy, ticking a ping objective only once the student pinged', () => {
+    const runtime = new LabRuntime();
+    runtime.start(lab);
+    const marks = (): boolean[] => runtime.preview().results.map((r) => r.passed);
+    expect(marks()).toEqual([false, false, false]);
+
+    // Configuring pc2 makes the pings possible, but nobody has tested them yet.
+    runtime.command('pc2', 'ip addr add 10.0.0.20/24 dev eth0');
+    expect(marks()).toEqual([true, false, false]);
+    // The preview's own probe pings ran on the copy: nothing new reached the live capture.
+    expect(runtime.command('pc1', 'ip addr').frames).toEqual([]);
+
+    runtime.command('pc1', 'ping -c 1 10.0.0.20');
+    expect(marks()).toEqual([true, true, false]);
+    runtime.command('pc2', 'ping -c 1 10.0.0.10');
+    expect(runtime.preview().passed).toBe(true);
+
+    runtime.start(lab);
+    expect(marks()).toEqual([false, false, false]);
+  });
+
   it('serves requests through a session, rejecting errors', async () => {
     const session = new InlineLabSession();
     await expect(session.request({ type: 'grade' })).rejects.toThrow('not been started');

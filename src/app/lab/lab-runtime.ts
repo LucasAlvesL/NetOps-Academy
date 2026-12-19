@@ -16,8 +16,9 @@ import {
   buildSimulation,
   completeCommand,
   type CompletionResult,
+  type GradeReport,
 } from '@netops/sim-engine';
-import { gradeLab, startLab } from '../learning/lab-checks';
+import { gradeLab, previewLab, startLab } from '../learning/lab-checks';
 import {
   CaptureEntry,
   CommandResponse,
@@ -36,6 +37,8 @@ export class LabRuntime {
   private lab: LiveStep | null = null;
   private sim: Simulation | null = null;
   private lastSeq = 0;
+  /** Every command run since the lab started, so `preview` can rebuild the same network. */
+  private history: { readonly device: string; readonly line: string }[] = [];
 
   handle<T extends LabRequest>(request: T): LabResponseMap[T['type']] {
     // Each branch returns the response type for its request; the map ties the two together.
@@ -48,6 +51,8 @@ export class LabRuntime {
         return this.complete(request.device, request.line) as LabResponseMap[T['type']];
       case 'grade':
         return this.grade() as LabResponseMap[T['type']];
+      case 'preview':
+        return this.preview() as LabResponseMap[T['type']];
       case 'inspect':
         return this.inspect(request.seq) as LabResponseMap[T['type']];
     }
@@ -58,10 +63,12 @@ export class LabRuntime {
     this.lab = lab;
     this.sim = lab.kind === 'lab' ? startLab(lab) : buildSimulation(lab.scenario);
     this.lastSeq = 0;
+    this.history = [];
     return this.update();
   }
 
   command(device: string, line: string): CommandResponse {
+    this.history.push({ device, line });
     const result = runCommand(this.simulation(), device, line);
     return { ...this.update(), result };
   }
@@ -76,6 +83,21 @@ export class LabRuntime {
     if (lab.kind !== 'lab') throw new Error('Guided steps are not graded');
     const report = gradeLab(this.simulation(), lab);
     return { ...this.update(), report };
+  }
+
+  /**
+   * Grades a copy of the network without touching the real one: the checks send pings and
+   * fill ARP caches, so running them on the live lab would change what the student sees.
+   * The engine is deterministic, so replaying the commands on a fresh build gives the same state.
+   * shortcut: replays every command each time; fine for lab-sized histories, snapshot the
+   * simulation instead if replays ever get slow.
+   */
+  preview(): GradeReport {
+    const lab = this.labStep();
+    if (lab.kind !== 'lab') throw new Error('Guided steps are not graded');
+    const copy = startLab(lab);
+    for (const { device, line } of this.history) runCommand(copy, device, line);
+    return previewLab(this.simulation(), copy, lab);
   }
 
   inspect(seq: number): InspectedFrame | null {

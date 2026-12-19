@@ -75,6 +75,11 @@ export class LabStepView implements OnInit {
 
   protected readonly selected = signal<string | null>(null);
   protected readonly report = signal<GradeReport | null>(null);
+  /** Objectives as they stand right now, graded on a copy after every change; never an attempt. */
+  protected readonly live = signal<GradeReport | null>(null);
+  protected readonly liveMet = computed(
+    () => this.live()?.results.filter((r) => r.passed).length ?? 0,
+  );
   protected readonly hintsShown = signal(0);
   protected readonly wrongAttempts = signal(0);
   protected readonly revealed = signal(false);
@@ -108,7 +113,10 @@ export class LabStepView implements OnInit {
       const response = await this.session.request({ type: 'command', device, line });
       this.apply(response);
       result = response.result;
+      // A failed submission describes the old network; the live marks take over from here.
+      if (this.report()?.passed === false) this.report.set(null);
     });
+    this.refreshLive();
     return result;
   };
 
@@ -119,7 +127,7 @@ export class LabStepView implements OnInit {
   ngOnInit(): void {
     void this.task(async () =>
       this.apply(await this.session.request({ type: 'start', lab: this.step() })),
-    );
+    ).then(() => this.refreshLive());
   }
 
   protected select(id: string): void {
@@ -153,7 +161,7 @@ export class LabStepView implements OnInit {
       this.report.set(null);
       this.apply(update);
       this.console()?.focus();
-    });
+    }).then(() => this.refreshLive());
   }
 
   protected reveal(): void {
@@ -166,6 +174,14 @@ export class LabStepView implements OnInit {
       wrongAttempts: this.wrongAttempts(),
       revealed: this.revealed(),
     });
+  }
+
+  /** Advisory only: if the preview fails, "Submit" still grades for real. */
+  private refreshLive(): void {
+    this.session.request({ type: 'preview' }).then(
+      (report) => this.live.set(report),
+      () => this.live.set(null),
+    );
   }
 
   private apply(update: LabUpdate): void {

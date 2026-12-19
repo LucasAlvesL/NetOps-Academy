@@ -3,6 +3,13 @@
   margin-bottom: var(--space-2);
 }
 
+.live-count {
+  margin-left: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
 .objectives {
   display: grid;
   gap: var(--space-2);
@@ -86,10 +93,15 @@
 .lab.workspace {
   display: grid;
   grid-template-columns: minmax(22rem, 2fr) minmax(0, 3fr);
-  --topology-max-height: 32rem;
+  /* Diagram and console share one screen: the tools column starts level with the title
+     (~9rem down), and the tabs, console bars and gaps take ~14rem, hence 23rem. */
+  --topology-max-height: clamp(14rem, 30dvh, 28rem);
+  --console-height: max(12rem, calc(100dvh - clamp(14rem, 30dvh, 28rem) - 23rem));
   grid-template-areas:
     'brief tools'
     'actions tools';
+  /* The tall tools column's extra height goes to the actions row, so the buttons sit right under the brief. */
+  grid-template-rows: auto 1fr;
   align-items: start;
   gap: var(--space-6);
   max-width: none;
@@ -105,7 +117,6 @@
     gap: var(--space-4);
   }
 
-  --console-height: clamp(18rem, 42vh, 34rem);
   .lab-actions {
     grid-area: actions;
   }
@@ -113,6 +124,8 @@
   @media (max-width: 1100px) {
     grid-template-columns: 1fr;
     grid-template-areas: 'brief' 'tools' 'actions';
+    --topology-max-height: 32rem;
+    --console-height: clamp(18rem, 42vh, 34rem);
 
     .lab-tools {
       position: static;

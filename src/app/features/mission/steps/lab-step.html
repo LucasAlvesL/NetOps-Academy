@@ -8,18 +8,24 @@
     <p><app-rich-text [text]="step().objective" /></p>
 
     <section aria-labelledby="objectives-heading">
-      <h3 id="objectives-heading" class="small-heading">Objectives</h3>
+      <h3 id="objectives-heading" class="small-heading">
+        Objectives
+        @if (live(); as l) {
+          <span class="live-count" aria-live="polite"
+            >{{ liveMet() }} of {{ l.results.length }} met</span
+          >
+        }
+      </h3>
       <ul class="objectives">
         @for (check of step().checks; track $index; let i = $index) {
           @let result = report()?.results?.[i];
-          <li [class.pass]="result?.passed" [class.fail]="result && !result.passed">
-            <span class="mark" aria-hidden="true">{{
-              result ? (result.passed ? '✓' : '✗') : '○'
-            }}</span>
+          @let met = result ? result.passed : live()?.results?.[i]?.passed === true;
+          <li [class.pass]="met" [class.fail]="result && !result.passed">
+            <span class="mark" aria-hidden="true">{{ met ? '✓' : result ? '✗' : '○' }}</span>
             <span>
               {{ check.description }}
+              <span class="visually-hidden">{{ met ? '(met)' : '(not yet)' }}</span>
               @if (result) {
-                <span class="visually-hidden">{{ result.passed ? '(passed)' : '(not yet)' }}</span>
                 @if (!result.passed) {
                   <span class="observed mono">Observed: {{ result.observed }}</span>
                 }

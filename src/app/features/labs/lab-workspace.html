@@ -2,53 +2,55 @@
 
 @if (entry(); as e) {
   @for (current of [e]; track current.key) {
-    <header class="bar">
-      <div class="heading">
-        <h1>{{ current.lab.title }}</h1>
-        <p class="meta">
-          <span [class]="'diff diff-' + current.lab.difficulty">{{ current.lab.difficulty }}</span>
-          <span class="muted">· {{ current.lab.minutes }} min ·</span>
-          @for (t of current.lab.tags; track t) {
-            <span class="badge badge-muted">{{ t }}</span>
-          }
-          @if (solved()) {
-            <span class="badge badge-success">Solved</span>
-          }
-        </p>
-      </div>
-      <dl class="stats">
-        <div>
-          <dt>Time</dt>
-          <dd class="mono" aria-live="off">{{ elapsed() }}</dd>
-        </div>
-        @if (record()?.bestTimeMs; as best) {
-          <div>
-            <dt>Best</dt>
-            <dd class="mono">{{ formatDuration(best) }}</dd>
-          </div>
-        }
-        <div>
-          <dt>Reward</dt>
-          <dd class="mono">{{ solved() ? 'claimed' : reward() + ' XP' }}</dd>
-        </div>
-      </dl>
-    </header>
-
-    @if (earned() !== null) {
-      <div class="feedback feedback-success solved-banner" role="status">
-        <span class="feedback-title">
-          Lab solved{{ earned() ? ': +' + earned() + ' XP' : '' }}.
-        </span>
-        Read the write-up to compare your fix with the reference one.
-        @if (next(); as n) {
-          <a class="btn btn-primary" [routerLink]="['/labs', n.key]"
-            >Next lab: {{ n.lab.title }} →</a
-          >
-        }
-      </div>
-    }
-
     <app-lab-step [step]="current.lab" layout="workspace" (graded)="onGraded($event)">
+      <header class="bar">
+        <div class="heading">
+          <h1>{{ current.lab.title }}</h1>
+          <p class="meta">
+            <span [class]="'diff diff-' + current.lab.difficulty">{{
+              current.lab.difficulty
+            }}</span>
+            <span class="muted">· {{ current.lab.minutes }} min ·</span>
+            @for (t of current.lab.tags; track t) {
+              <span class="badge badge-muted">{{ t }}</span>
+            }
+            @if (solved()) {
+              <span class="badge badge-success">Solved</span>
+            }
+          </p>
+        </div>
+        <dl class="stats">
+          <div>
+            <dt>Time</dt>
+            <dd class="mono" aria-live="off">{{ elapsed() }}</dd>
+          </div>
+          @if (record()?.bestTimeMs; as best) {
+            <div>
+              <dt>Best</dt>
+              <dd class="mono">{{ formatDuration(best) }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Reward</dt>
+            <dd class="mono">{{ solved() ? 'claimed' : reward() + ' XP' }}</dd>
+          </div>
+        </dl>
+      </header>
+
+      @if (earned() !== null) {
+        <div class="feedback feedback-success solved-banner" role="status">
+          <span class="feedback-title">
+            Lab solved{{ earned() ? ': +' + earned() + ' XP' : '' }}.
+          </span>
+          Read the write-up to compare your fix with the reference one.
+          @if (next(); as n) {
+            <a class="btn btn-primary" [routerLink]="['/labs', n.key]"
+              >Next lab: {{ n.lab.title }} →</a
+            >
+          }
+        </div>
+      }
+
       <div class="tabs" role="tablist" aria-label="Lab information">
         <button
           type="button"

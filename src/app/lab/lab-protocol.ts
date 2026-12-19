@@ -49,6 +49,7 @@ export type LabRequest =
   | { readonly type: 'command'; readonly device: string; readonly line: string }
   | { readonly type: 'complete'; readonly device: string; readonly line: string }
   | { readonly type: 'grade' }
+  | { readonly type: 'preview' }
   | { readonly type: 'inspect'; readonly seq: number };
 
 export interface LabResponseMap {
@@ -56,6 +57,7 @@ export interface LabResponseMap {
   readonly command: CommandResponse;
   readonly complete: CompletionResult;
   readonly grade: GradeResponse;
+  readonly preview: GradeReport;
   readonly inspect: InspectedFrame | null;
 }
 
