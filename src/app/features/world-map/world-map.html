@@ -1,63 +1,234 @@
 @if (store.profile(); as profile) {
-  <section class="intro">
-    <p class="eyebrow">Campaign map</p>
+  <header class="intro">
+    <p class="eyebrow">Campaign</p>
     <h1>
       Welcome back, <span class="mono">{{ profile.callsign }}</span>
     </h1>
-    <app-xp-bar [rank]="store.rank()" [xp]="profile.xp" />
-  </section>
-}
+  </header>
 
-@if (objective(); as current) {
-  <section class="panel objective" aria-labelledby="objective-heading">
-    <p class="eyebrow">Current objective</p>
-    <h2 id="objective-heading">World {{ current.world.index }}: {{ current.world.title }}</h2>
-    <p class="muted">{{ current.world.tagline }}</p>
-    <a class="btn btn-primary" [routerLink]="['/world', current.world.id]">Open briefing</a>
-  </section>
-}
+  <div class="layout">
+    @if (objective(); as current) {
+      <section class="panel next" aria-labelledby="objective-heading">
+        <p class="eyebrow">Next up</p>
+        <h2 id="objective-heading">World {{ current.world.index }}: {{ current.world.title }}</h2>
 
-<section aria-labelledby="worlds-heading">
-  <h2 id="worlds-heading">Worlds</h2>
-  <p class="muted">
-    Each world ends with a boss scenario. Reach {{ threshold | percent }} mastery to unlock the next
-    one.
-  </p>
-
-  <ol class="worlds">
-    @for (entry of store.worlds(); track entry.world.id) {
-      <li class="world" [class.locked]="!entry.unlocked" [class.mastered]="entry.mastered">
-        <span class="world-index mono" aria-hidden="true">W{{ entry.world.index }}</span>
-
-        <div class="world-body">
-          <h3>
-            @if (entry.unlocked) {
-              <a [routerLink]="['/world', entry.world.id]">
-                <span class="visually-hidden">World {{ entry.world.index }}: </span>
-                {{ entry.world.title }}
+        @if (next(); as n) {
+          @if (n.kind === 'mission') {
+            <p class="next-mission">
+              <span class="muted">Mission {{ n.number }} of {{ current.missionsTotal }}</span>
+              <strong>{{ n.mission.title }}</strong>
+              <span class="muted">{{ n.mission.summary }} · about {{ n.mission.minutes }} min</span>
+            </p>
+            <div class="next-actions">
+              <a
+                class="btn btn-primary"
+                [routerLink]="['/world', current.world.id, 'mission', n.mission.id]"
+              >
+                {{ current.missionsDone === 0 ? 'Start mission' : 'Continue' }}
+                <app-icon name="arrow-right" [size]="18" />
               </a>
-            } @else {
-              <span class="visually-hidden">World {{ entry.world.index }}: </span>
-              {{ entry.world.title }}
-            }
-          </h3>
-          <p class="muted">{{ entry.world.tagline }}</p>
-          <p class="boss"><span class="mono">BOSS</span> {{ entry.world.boss }}</p>
-        </div>
-
-        <div class="world-status">
-          @if (entry.mastered) {
-            <span class="badge badge-success">Mastered {{ entry.mastery | percent }}</span>
-          } @else if (entry.unlocked) {
-            <span class="badge badge-accent">Available</span>
+              <a class="btn" [routerLink]="['/world', current.world.id]">World briefing</a>
+            </div>
+          } @else if (n.kind === 'mastery') {
+            <p class="muted">
+              Every mission is done. Score {{ threshold | percent }} on the mastery check to unlock
+              the next world.
+            </p>
+            <div class="next-actions">
+              <a class="btn btn-primary" [routerLink]="['/world', current.world.id, 'mastery']">
+                Take the mastery check
+                <app-icon name="arrow-right" [size]="18" />
+              </a>
+            </div>
           } @else {
-            <span class="badge badge-muted">Locked</span>
-            <span class="lock-hint muted">
-              Needs {{ threshold | percent }} in World {{ entry.world.index - 1 }}
+            <p class="muted">{{ current.world.tagline }}</p>
+            <div class="next-actions">
+              <a class="btn btn-primary" [routerLink]="['/world', current.world.id]">
+                Open briefing
+                <app-icon name="arrow-right" [size]="18" />
+              </a>
+            </div>
+          }
+        }
+
+        @if (current.missionsTotal > 0) {
+          <div class="next-progress">
+            <span class="muted">
+              {{ current.missionsDone }} of {{ current.missionsTotal }} missions ·
+              {{ current.mastery | percent }} mastery
+            </span>
+            <span
+              class="meter"
+              role="progressbar"
+              aria-label="Missions completed in this world"
+              aria-valuemin="0"
+              [attr.aria-valuemax]="current.missionsTotal"
+              [attr.aria-valuenow]="current.missionsDone"
+            >
+              <span [style.width.%]="(100 * current.missionsDone) / current.missionsTotal"></span>
+            </span>
+          </div>
+        }
+      </section>
+    } @else {
+      <section class="panel next" aria-labelledby="objective-heading">
+        <p class="eyebrow">Campaign complete</p>
+        <h2 id="objective-heading">Every world mastered</h2>
+        <p class="muted">Keep your skills sharp with reviews and the harder labs.</p>
+        <div class="next-actions">
+          <a class="btn btn-primary" routerLink="/labs">Open the labs</a>
+        </div>
+      </section>
+    }
+
+    <aside class="panel today" aria-labelledby="today-heading">
+      <h2 id="today-heading">Today</h2>
+      <ul class="today-list">
+        <li>
+          <span class="today-icon streak"><app-icon name="flame" /></span>
+          <span>
+            <strong>{{ profile.streak.current }}-day streak</strong>
+            <span class="muted"
+              >Best: {{ profile.streak.best }}
+              {{ profile.streak.best === 1 ? 'day' : 'days' }}</span
+            >
+          </span>
+        </li>
+        <li>
+          <span class="today-icon"><app-icon name="review" /></span>
+          @if (learning.dueCards().length; as due) {
+            <span>
+              <strong>{{ due }} {{ due === 1 ? 'review' : 'reviews' }} due</strong>
+              <a routerLink="/review">Review now</a>
+            </span>
+          } @else {
+            <span>
+              <strong>No reviews due</strong>
+              <span class="muted">Missed concepts come back here.</span>
             </span>
           }
-        </div>
-      </li>
-    }
-  </ol>
-</section>
+        </li>
+        <li>
+          <span class="today-icon"><app-icon name="award" /></span>
+          <span>
+            <strong>{{ store.masteredCount() }} of {{ rows().length }} worlds mastered</strong>
+            <span class="muted">Reach {{ threshold | percent }} to unlock the next.</span>
+          </span>
+        </li>
+      </ul>
+      <app-xp-bar [rank]="store.rank()" [xp]="profile.xp" />
+    </aside>
+
+    <section class="worlds-section" aria-labelledby="worlds-heading">
+      <h2 id="worlds-heading">Worlds</h2>
+      <p class="muted">
+        Each world ends with a boss scenario. Reach {{ threshold | percent }} mastery to unlock the
+        next one.
+      </p>
+
+      <div class="path">
+        @if (line(); as l) {
+          <svg
+            class="path-line"
+            [attr.viewBox]="'0 0 ' + l.width + ' ' + l.height"
+            aria-hidden="true"
+          >
+            <path class="trail" [attr.d]="l.all" />
+            <path class="trail done" [attr.d]="l.done" />
+          </svg>
+        }
+        <ol #track class="worlds" [class.single]="cols() === 1" [style.--cols]="cols()">
+          @for (row of rows(); track row.world.id) {
+            @let cell = cellOf($index);
+            <li
+              class="world"
+              [style.grid-row]="cell.row + 1"
+              [style.grid-column]="cell.col + 1"
+              [class.locked]="row.state === 'locked'"
+              [class.mastered]="row.state === 'mastered'"
+              [class.current]="row.state === 'current'"
+            >
+              <span class="node" aria-hidden="true">
+                @switch (row.state) {
+                  @case ('mastered') {
+                    <app-icon name="check" [size]="18" />
+                  }
+                  @case ('locked') {
+                    <app-icon name="lock" [size]="16" />
+                  }
+                  @default {
+                    {{ row.world.index }}
+                  }
+                }
+              </span>
+
+              <div class="card">
+                <div class="world-body">
+                  <p class="world-index mono" aria-hidden="true">World {{ row.world.index }}</p>
+                  <h3>
+                    @if (row.state !== 'locked') {
+                      <a [routerLink]="['/world', row.world.id]">
+                        <span class="visually-hidden">World {{ row.world.index }}: </span>
+                        {{ row.world.title }}
+                      </a>
+                    } @else {
+                      <span class="visually-hidden">World {{ row.world.index }}: </span>
+                      {{ row.world.title }}
+                    }
+                  </h3>
+
+                  @if (row.state === 'locked') {
+                    <p class="lock-hint muted">
+                      Reach {{ threshold | percent }} in World {{ row.world.index - 1 }} to unlock
+                    </p>
+                  } @else {
+                    <p class="muted">{{ row.world.tagline }}</p>
+                    @if (row.state !== 'mastered') {
+                      <p class="boss"><span class="mono">BOSS</span> {{ row.world.boss }}</p>
+                    }
+                    @if (row.missionsTotal > 0) {
+                      <div class="world-progress">
+                        <span
+                          class="meter"
+                          role="progressbar"
+                          [attr.aria-label]="'Missions completed in ' + row.world.title"
+                          aria-valuemin="0"
+                          [attr.aria-valuemax]="row.missionsTotal"
+                          [attr.aria-valuenow]="row.missionsDone"
+                        >
+                          <span
+                            [style.width.%]="(100 * row.missionsDone) / row.missionsTotal"
+                          ></span>
+                        </span>
+                        <span class="muted"
+                          >{{ row.missionsDone }}/{{ row.missionsTotal }} missions</span
+                        >
+                      </div>
+                    }
+                  }
+                </div>
+
+                <div class="world-status">
+                  @switch (row.state) {
+                    @case ('mastered') {
+                      <span class="badge badge-success">Mastered {{ row.mastery | percent }}</span>
+                    }
+                    @case ('current') {
+                      <span class="badge badge-accent">In progress</span>
+                    }
+                    @case ('open') {
+                      <span class="badge badge-accent">Available</span>
+                    }
+                    @default {
+                      <span class="badge badge-muted">Locked</span>
+                    }
+                  }
+                </div>
+              </div>
+            </li>
+          }
+        </ol>
+      </div>
+    </section>
+  </div>
+}
