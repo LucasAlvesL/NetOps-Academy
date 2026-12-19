@@ -1073,6 +1073,151 @@ export const W4_MISSIONS: readonly Mission[] = [
         writeup:
           'Access list 120 denied port 22 (SSH) instead of port 23 (Telnet). `show access-lists` shows the wrong entry matching, and `nc -z` tests confirm SSH closed while Telnet is open. The fix is rebuilding the list: `no access-list 120`, `access-list 120 deny tcp any any eq 23`, `access-list 120 permit ip any any`. Lesson: test a firewall change against the request with real connection attempts; port numbers are easy to mix up and ACLs end in an implicit deny.',
       },
+      {
+        kind: 'lab',
+        id: 'lab-extranet',
+        conceptId: 'w4-ports',
+        title: 'Partner access, nothing more',
+        objective:
+          'The partner’s host prt must reach the API on 10.40.20.30 TCP port 8443, and nothing else in the company: not the API server’s SSH, not the database, not the office. Admins in the office must keep SSH to the API server.',
+        scenario: {
+          seed: 471,
+          devices: [
+            { kind: 'switch', id: 'sw1', name: 'SW-SERVERS' },
+            {
+              kind: 'host',
+              id: 'api',
+              ip: '10.40.20.30/24',
+              gateway: '10.40.20.1',
+              services: [
+                { kind: 'tcp', port: 8443, name: 'api' },
+                { kind: 'tcp', port: 22, name: 'ssh', banner: 'SSH-2.0-OpenSSH_9.6' },
+              ],
+            },
+            {
+              kind: 'host',
+              id: 'db',
+              ip: '10.40.20.40/24',
+              gateway: '10.40.20.1',
+              services: [{ kind: 'tcp', port: 5432, name: 'postgres' }],
+            },
+            {
+              kind: 'host',
+              id: 'adm',
+              name: 'admin-pc',
+              ip: '10.40.10.5/24',
+              gateway: '10.40.10.1',
+            },
+            {
+              kind: 'router',
+              id: 'r1',
+              name: 'CORP-EDGE',
+              interfaces: {
+                'Gi0/0': { ip: '10.40.20.1/24' },
+                'Gi0/1': { ip: '172.31.40.1/30' },
+                'Gi0/2': { ip: '10.40.10.1/24' },
+              },
+            },
+            {
+              kind: 'router',
+              id: 'p1',
+              name: 'PARTNER-GW',
+              interfaces: { 'Gi0/0': { ip: '172.31.40.2/30' }, 'Gi0/1': { ip: '192.168.77.1/24' } },
+              routes: [{ network: '10.40.10.0/24', via: '172.31.40.1' }],
+            },
+            {
+              kind: 'host',
+              id: 'prt',
+              name: 'partner-app',
+              ip: '192.168.77.25/24',
+              gateway: '192.168.77.1',
+            },
+          ],
+          links: [
+            { a: 'r1:Gi0/0', b: 'sw1:Fa0/8' },
+            { a: 'api:eth0', b: 'sw1:Fa0/1' },
+            { a: 'db:eth0', b: 'sw1:Fa0/2' },
+            { a: 'adm:eth0', b: 'r1:Gi0/2' },
+            { a: 'r1:Gi0/1', b: 'p1:Gi0/0' },
+            { a: 'p1:Gi0/1', b: 'prt:eth0' },
+          ],
+        },
+        consoles: ['prt', 'adm', 'r1', 'p1'],
+        checks: [
+          {
+            type: 'tcp-port',
+            from: 'prt',
+            to: '10.40.20.30',
+            port: 8443,
+            expect: 'open',
+            description: 'the partner reaches the API port',
+          },
+          {
+            type: 'tcp-port',
+            from: 'prt',
+            to: '10.40.20.30',
+            port: 22,
+            expect: 'closed',
+            description: 'the partner cannot reach SSH on the API server',
+          },
+          {
+            type: 'tcp-port',
+            from: 'prt',
+            to: '10.40.20.40',
+            port: 5432,
+            expect: 'closed',
+            description: 'the partner cannot reach the database',
+          },
+          {
+            type: 'no-reach',
+            from: 'prt',
+            to: '10.40.10.5',
+            description: 'the partner cannot reach the office',
+          },
+          {
+            type: 'tcp-port',
+            from: 'adm',
+            to: '10.40.20.30',
+            port: 22,
+            expect: 'open',
+            description: 'admins keep SSH to the API server',
+          },
+          {
+            type: 'acl-applied',
+            routerId: 'r1',
+            port: 'Gi0/1',
+            direction: 'in',
+            description: 'CORP-EDGE filters what arrives from the partner',
+          },
+        ],
+        hints: [
+          'Split the job in two. First make the path work at all: which network does each router need to know, and which does it know today? Only then restrict it.',
+          'CORP-EDGE has no route back to the partner LAN, and the partner router routes to the office subnet instead of the server subnet (the office should not be routable for them at all). After that, an inbound filter on the partner-facing interface with one permit entry does the restricting; the implicit deny does the rest.',
+          'On PARTNER-GW, replace the route to 10.40.10.0/24 with one to 10.40.20.0/24 via 172.31.40.1. On CORP-EDGE, add a route to 192.168.77.0/24 via 172.31.40.2, create a list that permits TCP from 192.168.77.0 0.0.0.255 to host 10.40.20.30 on port 8443, and apply it inbound on Gi0/1.',
+        ],
+        solution: [
+          { device: 'p1', command: 'conf t' },
+          { device: 'p1', command: 'no ip route 10.40.10.0 255.255.255.0 172.31.40.1' },
+          { device: 'p1', command: 'ip route 10.40.20.0 255.255.255.0 172.31.40.1' },
+          { device: 'r1', command: 'conf t' },
+          { device: 'r1', command: 'ip route 192.168.77.0 255.255.255.0 172.31.40.2' },
+          {
+            device: 'r1',
+            command: 'access-list 160 permit tcp 192.168.77.0 0.0.0.255 host 10.40.20.30 eq 8443',
+          },
+          { device: 'r1', command: 'interface Gi0/1' },
+          { device: 'r1', command: 'ip access-group 160 in' },
+        ],
+        difficulty: 'hard',
+        tags: ['routing', 'acl', 'tcp', 'firewall'],
+        minutes: 30,
+        story:
+          'Project EXT-9: a logistics partner will call our shipping API on 10.40.20.30, TCP 8443, over a private link that went in last week. The partner gave you temporary access to their router. The security policy is strict: they get that one port and nothing else. Today nothing works at all.',
+        start:
+          'From prt, test the API port. Then read the routing tables on both routers: for each, write down which networks it can reach and which it cannot.',
+        writeup:
+          'Two layers were wrong. Routing: CORP-EDGE had no route back to 192.168.77.0/24, and PARTNER-GW pointed at the office (10.40.10.0/24) instead of the servers (10.40.20.0/24), so packets could not even complete a handshake. Policy: nothing filtered the link, so once routing worked the partner could have reached SSH, the database, anything. The fix replaces the partner route, adds the return route, and applies `access-list 160 permit tcp 192.168.77.0 0.0.0.255 host 10.40.20.30 eq 8443` inbound on Gi0/1. The implicit deny drops everything else. Lesson: in an extranet, make the path work first, then make it narrow; and never advertise more of your network to a partner than they need.',
+      },
     ],
   },
   {
@@ -1085,6 +1230,133 @@ export const W4_MISSIONS: readonly Mission[] = [
       'You will be able to say when UDP is a better choice than TCP, and why.',
       'You will be able to explain how TCP acknowledgements, the window and retransmission work.',
       'You will be able to see UDP and TCP side by side with `nslookup`, `curl` and `ss`.',
+    ],
+    challenges: [
+      {
+        kind: 'lab',
+        id: 'lab-dns-acl',
+        conceptId: 'w4-udp',
+        title: 'Names stopped working',
+        objective:
+          'pc1 must resolve intranet.corp again and keep loading the intranet, while the firewall stays strict: nothing new may be opened beyond what name lookups need.',
+        scenario: {
+          seed: 455,
+          devices: [
+            {
+              kind: 'host',
+              id: 'pc1',
+              ip: '10.4.10.10/24',
+              gateway: '10.4.10.1',
+              dns: '10.4.20.53',
+            },
+            { kind: 'switch', id: 'sw1', name: 'SW-SERVERS' },
+            {
+              kind: 'host',
+              id: 'dns1',
+              ip: '10.4.20.53/24',
+              gateway: '10.4.20.1',
+              services: [{ kind: 'dns', records: { 'intranet.corp': '10.4.20.80' } }],
+            },
+            {
+              kind: 'host',
+              id: 'web',
+              name: 'intranet',
+              ip: '10.4.20.80/24',
+              gateway: '10.4.20.1',
+              services: [
+                { kind: 'http', body: '<h1>Intranet</h1>' },
+                { kind: 'tcp', port: 23, name: 'telnet', banner: 'intranet login:' },
+              ],
+            },
+            {
+              kind: 'router',
+              id: 'r1',
+              name: 'R1',
+              interfaces: { 'Gi0/0': { ip: '10.4.10.1/24' }, 'Gi0/1': { ip: '10.4.20.1/24' } },
+              config: [
+                'access-list 140 permit tcp 10.4.10.0 0.0.0.255 any eq 80',
+                'access-list 140 permit tcp 10.4.10.0 0.0.0.255 any eq 443',
+                'access-list 140 permit icmp 10.4.10.0 0.0.0.255 any',
+                'access-list 141 permit tcp any 10.4.10.0 0.0.0.255 established',
+                'access-list 141 permit icmp any 10.4.10.0 0.0.0.255',
+                'interface Gi0/0',
+                'ip access-group 140 in',
+                'ip access-group 141 out',
+              ],
+            },
+          ],
+          links: [
+            { a: 'pc1:eth0', b: 'r1:Gi0/0' },
+            { a: 'r1:Gi0/1', b: 'sw1:Fa0/8' },
+            { a: 'dns1:eth0', b: 'sw1:Fa0/1' },
+            { a: 'web:eth0', b: 'sw1:Fa0/2' },
+          ],
+        },
+        consoles: ['pc1', 'r1', 'dns1'],
+        checks: [
+          {
+            type: 'dns-resolves',
+            host: 'pc1',
+            name: 'intranet.corp',
+            ip: '10.4.20.80',
+            description: 'pc1 resolves intranet.corp',
+          },
+          {
+            type: 'http',
+            from: 'pc1',
+            to: '10.4.20.80',
+            contains: 'Intranet',
+            description: 'pc1 still loads the intranet',
+          },
+          {
+            type: 'tcp-port',
+            from: 'pc1',
+            to: '10.4.20.80',
+            port: 23,
+            expect: 'closed',
+            description: 'Telnet to the intranet server stays blocked',
+          },
+          {
+            type: 'acl-applied',
+            routerId: 'r1',
+            port: 'Gi0/0',
+            direction: 'in',
+            description: 'R1 still filters what the office sends',
+          },
+          {
+            type: 'acl-applied',
+            routerId: 'r1',
+            port: 'Gi0/0',
+            direction: 'out',
+            description: 'R1 still filters what reaches the office',
+          },
+        ],
+        hints: [
+          'Web by IP works, names do not. Which transport protocol and port does a DNS lookup use? Now read both access lists on R1 with their match counters.',
+          'Both lists only know TCP and ICMP. A lookup is a UDP datagram to port 53, and its answer is a UDP datagram from port 53. These lists keep no state, and UDP has no “established” flag, so each direction needs its own entry.',
+          'Add an entry to the inbound list that permits UDP from the office to the DNS server on port 53, and an entry to the outbound list that permits UDP from the DNS server’s port 53 back to the office subnet. Keep both specific to 10.4.20.53.',
+        ],
+        solution: [
+          { device: 'r1', command: 'conf t' },
+          {
+            device: 'r1',
+            command: 'access-list 140 permit udp 10.4.10.0 0.0.0.255 host 10.4.20.53 eq 53',
+          },
+          {
+            device: 'r1',
+            command: 'access-list 141 permit udp host 10.4.20.53 eq 53 10.4.10.0 0.0.0.255',
+          },
+        ],
+        difficulty: 'medium',
+        tags: ['acl', 'udp', 'dns', 'firewall'],
+        minutes: 15,
+        story:
+          'Ticket #455: after this weekend’s “least privilege” firewall rollout on R1, every bookmark and link by name fails with “could not resolve”. Typing http://10.4.20.80 still works. Security does not want the rules loosened beyond what is needed.',
+        start:
+          'On pc1, compare a lookup of intranet.corp with loading the page by its IP address. Then read R1’s access lists and their counters.',
+        writeup:
+          'The new lists permitted only TCP web traffic and ICMP. DNS runs over UDP port 53, so the query died at the inbound list and, even if it had passed, the answer would have died at the outbound list: `established` only exists for TCP, and plain ACLs keep no state. The fix adds one precise entry each way: `permit udp 10.4.10.0 0.0.0.255 host 10.4.20.53 eq 53` inbound and `permit udp host 10.4.20.53 eq 53 10.4.10.0 0.0.0.255` outbound. Telnet stays blocked by the implicit deny. Lesson: when you write a stateless filter, list every protocol a task needs (DNS before HTTP!) and remember that UDP replies need their own rule.',
+      },
     ],
     steps: [
       {

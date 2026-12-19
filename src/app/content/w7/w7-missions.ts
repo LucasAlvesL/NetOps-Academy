@@ -848,6 +848,224 @@ export const W7_MISSIONS: readonly Mission[] = [
         writeup:
           'The router let all inbound traffic through. An inbound ACL on the internet-facing interface that permits only TCP segments with ACK or RST set, `access-list 101 permit tcp any 10.7.1.0 0.0.0.255 established` applied with `ip access-group 101 in`, allows replies to office-initiated connections and drops new ones (the implicit deny handles the rest). Lesson: `established` is a simple, stateless approximation of a stateful firewall: replies in, new connections out only.',
       },
+      {
+        kind: 'lab',
+        id: 'lab-monitor',
+        conceptId: 'w7-firewall',
+        title: 'Let monitoring ping',
+        objective:
+          'The monitoring server nms must be able to ping the web server again. Nobody else may ping it, and nothing else may change for the office.',
+        scenario: {
+          seed: 735,
+          devices: [
+            { kind: 'switch', id: 'sw1', name: 'SW-OPS' },
+            {
+              kind: 'host',
+              id: 'nms',
+              name: 'monitoring',
+              ip: '10.7.50.5/24',
+              gateway: '10.7.50.1',
+            },
+            { kind: 'host', id: 'pc1', ip: '10.7.50.20/24', gateway: '10.7.50.1' },
+            {
+              kind: 'router',
+              id: 'r1',
+              name: 'R1',
+              interfaces: { 'Gi0/0': { ip: '10.7.50.1/24' }, 'Gi0/1': { ip: '10.7.60.1/24' } },
+              config: [
+                'access-list 120 permit tcp 10.7.50.0 0.0.0.255 host 10.7.60.80 eq 80',
+                'interface Gi0/0',
+                'ip access-group 120 in',
+              ],
+            },
+            {
+              kind: 'host',
+              id: 'web',
+              ip: '10.7.60.80/24',
+              gateway: '10.7.60.1',
+              services: [
+                { kind: 'http', body: '<h1>Shop status: OK</h1>' },
+                { kind: 'tcp', port: 22, name: 'ssh', banner: 'SSH-2.0-OpenSSH_9.6' },
+              ],
+            },
+          ],
+          links: [
+            { a: 'nms:eth0', b: 'sw1:Fa0/1' },
+            { a: 'pc1:eth0', b: 'sw1:Fa0/2' },
+            { a: 'r1:Gi0/0', b: 'sw1:Fa0/8' },
+            { a: 'r1:Gi0/1', b: 'web:eth0' },
+          ],
+        },
+        consoles: ['nms', 'pc1', 'r1'],
+        checks: [
+          {
+            type: 'reach',
+            from: 'nms',
+            to: '10.7.60.80',
+            description: 'monitoring can ping the web server',
+          },
+          {
+            type: 'no-reach',
+            from: 'pc1',
+            to: '10.7.60.80',
+            description: 'other office PCs still cannot ping it',
+          },
+          {
+            type: 'http',
+            from: 'pc1',
+            to: '10.7.60.80',
+            contains: 'Shop',
+            description: 'the office still loads the website',
+          },
+          {
+            type: 'tcp-port',
+            from: 'nms',
+            to: '10.7.60.80',
+            port: 22,
+            expect: 'closed',
+            description: 'SSH to the web server stays blocked',
+          },
+          {
+            type: 'acl-applied',
+            routerId: 'r1',
+            port: 'Gi0/0',
+            direction: 'in',
+            description: 'R1 still filters the office',
+          },
+        ],
+        hints: [
+          'Ping uses ICMP, not TCP. Read R1’s access list: which protocols does it let through?',
+          'The list only permits TCP port 80, and everything else hits the implicit deny at the end. One more entry is needed, as narrow as possible: from which source, to which destination, which protocol?',
+          'Append an entry to list 120 that permits ICMP from host 10.7.50.5 to host 10.7.60.80.',
+        ],
+        solution: [
+          { device: 'r1', command: 'conf t' },
+          { device: 'r1', command: 'access-list 120 permit icmp host 10.7.50.5 host 10.7.60.80' },
+        ],
+        difficulty: 'easy',
+        tags: ['acl', 'firewall', 'troubleshooting'],
+        minutes: 10,
+        story:
+          'Ticket #735: since yesterday’s firewall change on R1, the monitoring dashboard shows the web server as DOWN in red, all night. Customers say the website works fine. The on-call engineer wants the false alarm gone, without opening anything more than monitoring needs.',
+        start:
+          'From nms, ping the web server and load its page. Then read R1’s access list and its match counters.',
+        writeup:
+          'The new list allowed only `tcp ... eq 80` to the web server, so the implicit deny also dropped the monitoring pings: the site was up, but the health check said down. Appending `access-list 120 permit icmp host 10.7.50.5 host 10.7.60.80` lets exactly the monitoring server ping exactly the web server; other PCs still cannot, and SSH stays closed. Lesson: every firewall change needs a list of the flows that must keep working, including the boring ones like monitoring, backups and DNS.',
+      },
+      {
+        kind: 'lab',
+        id: 'lab-acl-order',
+        conceptId: 'w7-firewall',
+        title: 'The deny that never fires',
+        objective:
+          'Guest Wi-Fi must not reach the finance network at all, but guests must keep their internet access.',
+        scenario: {
+          seed: 742,
+          devices: [
+            {
+              kind: 'host',
+              id: 'guest',
+              name: 'guest-laptop',
+              ip: '10.7.80.20/24',
+              gateway: '10.7.80.1',
+            },
+            {
+              kind: 'host',
+              id: 'fin',
+              name: 'finance',
+              ip: '10.7.90.10/24',
+              gateway: '10.7.90.1',
+              services: [
+                { kind: 'http', body: '<h1>Finance portal</h1>' },
+                { kind: 'tcp', port: 445, name: 'smb' },
+              ],
+            },
+            {
+              kind: 'host',
+              id: 'ext',
+              name: 'internet-host',
+              ip: '203.0.113.50/24',
+              gateway: '203.0.113.1',
+              services: [{ kind: 'http', body: 'outside' }],
+            },
+            {
+              kind: 'router',
+              id: 'r1',
+              name: 'R1',
+              interfaces: {
+                'Gi0/0': { ip: '10.7.80.1/24' },
+                'Gi0/1': { ip: '10.7.90.1/24' },
+                'Gi0/2': { ip: '203.0.113.1/24' },
+              },
+              config: [
+                'access-list 130 permit ip 10.7.80.0 0.0.0.255 any',
+                'access-list 130 deny ip 10.7.80.0 0.0.0.255 10.7.90.0 0.0.0.255',
+                'interface Gi0/0',
+                'ip access-group 130 in',
+              ],
+            },
+          ],
+          links: [
+            { a: 'guest:eth0', b: 'r1:Gi0/0' },
+            { a: 'fin:eth0', b: 'r1:Gi0/1' },
+            { a: 'ext:eth0', b: 'r1:Gi0/2' },
+          ],
+        },
+        consoles: ['guest', 'r1'],
+        checks: [
+          {
+            type: 'no-reach',
+            from: 'guest',
+            to: '10.7.90.10',
+            description: 'guests cannot ping finance',
+          },
+          {
+            type: 'tcp-port',
+            from: 'guest',
+            to: '10.7.90.10',
+            port: 445,
+            expect: 'closed',
+            description: 'guests cannot open the finance file share',
+          },
+          {
+            type: 'http',
+            from: 'guest',
+            to: '203.0.113.50',
+            contains: 'outside',
+            description: 'guests still reach the internet',
+          },
+          {
+            type: 'acl-applied',
+            routerId: 'r1',
+            port: 'Gi0/0',
+            direction: 'in',
+            description: 'R1 filters the guest network',
+          },
+        ],
+        hints: [
+          'Read the access list with its match counters, then try to reach finance from the guest laptop and read the counters again. Which entry matched?',
+          'An access list is checked top-down and the first match wins. The first entry already matches every guest packet, so the deny below it can never be reached. New entries always go to the bottom, so you cannot just add a better line.',
+          'Delete list 130 completely and write it again in the right order: first deny 10.7.80.0 0.0.0.255 to 10.7.90.0 0.0.0.255, then permit 10.7.80.0 0.0.0.255 to any. The interface keeps using list 130.',
+        ],
+        solution: [
+          { device: 'r1', command: 'conf t' },
+          { device: 'r1', command: 'no access-list 130' },
+          {
+            device: 'r1',
+            command: 'access-list 130 deny ip 10.7.80.0 0.0.0.255 10.7.90.0 0.0.0.255',
+          },
+          { device: 'r1', command: 'access-list 130 permit ip 10.7.80.0 0.0.0.255 any' },
+        ],
+        difficulty: 'medium',
+        tags: ['acl', 'firewall'],
+        minutes: 15,
+        story:
+          'Pen-test finding PT-07 (high): from the guest Wi-Fi, the tester opened the finance portal and its file share. The admin points at the firewall: “there is a deny rule for exactly that.” Its match counter says zero.',
+        start:
+          'From the guest laptop, load the finance portal. Then read R1’s access lists and look at the match counter of every entry.',
+        writeup:
+          'Access lists are evaluated top-down and stop at the first match. Entry 1, `permit ip 10.7.80.0 0.0.0.255 any`, matched every guest packet, including those to finance, so the deny on line 2 never fired (zero matches). Because new entries are always appended at the bottom, the only fix with numbered lists is to delete the list and write it again: the specific deny first, then the broad permit. Lesson: order matters more than content; specific rules go above general ones, and a rule with zero matches is a rule to question.',
+      },
     ],
   },
   {
@@ -1394,6 +1612,139 @@ export const W7_MISSIONS: readonly Mission[] = [
         writeup:
           'The internet-facing interface had no filter, so everything in the DMZ and office was exposed. An inbound ACL permits only `tcp any host 10.7.20.80 eq 80` to the web server plus established replies to the office network, and is applied with `ip access-group 110 in` on Gi0/2. Everything else hits the implicit deny. Lesson: a DMZ is only as good as the rules in front of it; publish exactly one service and let the default deny do the rest.',
       },
+      {
+        kind: 'lab',
+        id: 'lab-shop',
+        conceptId: 'w7-dmz',
+        title: 'Open the shop',
+        objective:
+          'Launch the online shop: the internet loads it at http://198.51.100.10/ and reaches nothing else on that address (not SSH, not the database), while the office keeps browsing through the same router. Several parts of the launch are missing or wrong.',
+        scenario: {
+          seed: 757,
+          devices: [
+            { kind: 'host', id: 'pc1', ip: '10.70.10.10/24', gateway: '10.70.10.1' },
+            {
+              kind: 'host',
+              id: 'shop',
+              ip: '10.70.20.80/24',
+              gateway: '10.70.20.1',
+              services: [
+                { kind: 'http', body: '<h1>Spring sale</h1>' },
+                { kind: 'tcp', port: 22, name: 'ssh', banner: 'SSH-2.0-OpenSSH_9.6' },
+                { kind: 'tcp', port: 3306, name: 'mysql' },
+              ],
+            },
+            {
+              kind: 'host',
+              id: 'ext',
+              name: 'internet-host',
+              ip: '198.51.100.200/24',
+              services: [{ kind: 'http', body: 'isp portal' }],
+            },
+            {
+              kind: 'router',
+              id: 'r1',
+              name: 'EDGE',
+              interfaces: {
+                'Gi0/0': { ip: '10.70.10.1/24' },
+                'Gi0/1': { ip: '10.70.20.1/24' },
+                'Gi0/2': { ip: '198.51.100.10/24' },
+              },
+              config: [
+                'access-list 1 permit 10.70.10.0 0.0.0.255',
+                'access-list 150 permit tcp any host 10.70.20.80 eq 80',
+                'interface Gi0/0',
+                'ip nat inside',
+                'interface Gi0/2',
+                'ip nat outside',
+                'ip access-group 150 in',
+                'exit',
+                'ip nat inside source list 1 interface Gi0/2 overload',
+              ],
+            },
+          ],
+          links: [
+            { a: 'pc1:eth0', b: 'r1:Gi0/0' },
+            { a: 'shop:eth0', b: 'r1:Gi0/1' },
+            { a: 'ext:eth0', b: 'r1:Gi0/2' },
+          ],
+        },
+        consoles: ['ext', 'pc1', 'shop', 'r1'],
+        checks: [
+          {
+            type: 'http',
+            from: 'ext',
+            to: '198.51.100.10',
+            contains: 'Spring',
+            description: 'the internet loads the shop',
+          },
+          {
+            type: 'tcp-port',
+            from: 'ext',
+            to: '198.51.100.10',
+            port: 22,
+            expect: 'closed',
+            description: 'the internet cannot reach the shop’s SSH',
+          },
+          {
+            type: 'tcp-port',
+            from: 'ext',
+            to: '198.51.100.10',
+            port: 3306,
+            expect: 'closed',
+            description: 'the internet cannot reach the shop’s database',
+          },
+          {
+            type: 'http',
+            from: 'pc1',
+            to: '198.51.100.200',
+            contains: 'isp',
+            description: 'the office still browses the internet',
+          },
+          {
+            type: 'nat-translates',
+            routerId: 'r1',
+            insideIp: '10.70.10.10',
+            description: 'EDGE translates the office',
+          },
+          {
+            type: 'acl-applied',
+            routerId: 'r1',
+            port: 'Gi0/2',
+            direction: 'in',
+            description: 'EDGE filters what arrives from the internet',
+          },
+        ],
+        hints: [
+          'Follow one customer packet through EDGE in order: it arrives on Gi0/2, the inbound access list looks at it, then NAT may rewrite its destination, then it is routed. At each step, what address does the packet carry? Then follow the reply back out, and do the same for the office’s browsing.',
+          'Four gaps: nothing forwards port 80 of 198.51.100.10 to the shop; the shop’s interface has no NAT role, so its replies leave untranslated; the inbound list names the shop’s private address, but it runs before NAT and only ever sees the public one; and the list permits no replies, which breaks the office’s browsing.',
+          'Rewrite list 150 against the public address: permit TCP to host 198.51.100.10 port 80, and permit established TCP to host 198.51.100.10. Add a static TCP entry from 10.70.20.80 port 80 to 198.51.100.10 port 80, and mark Gi0/1 as NAT inside.',
+        ],
+        solution: [
+          { device: 'r1', command: 'conf t' },
+          { device: 'r1', command: 'no access-list 150' },
+          { device: 'r1', command: 'access-list 150 permit tcp any host 198.51.100.10 eq 80' },
+          {
+            device: 'r1',
+            command: 'access-list 150 permit tcp any host 198.51.100.10 established',
+          },
+          {
+            device: 'r1',
+            command: 'ip nat inside source static tcp 10.70.20.80 80 198.51.100.10 80',
+          },
+          { device: 'r1', command: 'interface Gi0/1' },
+          { device: 'r1', command: 'ip nat inside' },
+        ],
+        difficulty: 'hard',
+        tags: ['nat', 'acl', 'firewall', 'dmz'],
+        minutes: 35,
+        story:
+          'Launch day, 08:00: marketing has already emailed every customer the shop link, http://198.51.100.10/. The shop server sits in the DMZ behind EDGE, which also connects the office to the internet with its only public address. The firewall rules were “prepared last week”. The shop is unreachable, and since the rules went live this morning, the office cannot browse either.',
+        start:
+          'From ext, try the shop on port 80. From pc1, try ext’s page. Then read EDGE’s configuration, NAT table and access-list counters, and write down what is there and what a working launch needs.',
+        writeup:
+          'Four faults across NAT and filtering. (1) No static PAT published the shop, so port 80 of the public address went nowhere; `ip nat inside source static tcp 10.70.20.80 80 198.51.100.10 80` fixes that. (2) Gi0/1 had no NAT role, so the shop’s replies would leave with its private address; `ip nat inside` on Gi0/1. (3) The inbound list permitted 10.70.20.80, but an inbound ACL on the outside interface runs before NAT and only sees the public destination, so it had to be rewritten for 198.51.100.10. (4) It permitted no replies, so the office’s PAT traffic died on the way back; `permit tcp any host 198.51.100.10 established` restores it. Everything else (SSH, MySQL) hits the implicit deny. Lesson: on an edge router, know the order of operations, and write each rule for the address the packet carries at that moment.',
+      },
     ],
   },
   {
@@ -1728,6 +2079,7 @@ export const W7_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-ids-sid',
+        missionOnly: true,
         conceptId: 'w7-ids',
         prompt:
           'Why does the rule in the Try it use flags:S instead of matching every TCP segment to port 80?',
@@ -2079,7 +2431,6 @@ export const W7_MISSIONS: readonly Mission[] = [
       {
         kind: 'guided',
         id: 'guided-portsec',
-        missionOnly: true,
         conceptId: 'w7-l2sec',
         title: 'Try it: protect a switch port',
         objective: 'Switch on port security for the desk port Fa0/4 on sw6, then check its status.',
@@ -2186,6 +2537,7 @@ export const W7_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-errdisabled',
+        missionOnly: true,
         conceptId: 'w7-l2sec',
         prompt:
           'In the animation, `show interfaces status` on sw6 listed Fa0/3 with which status? (as the switch prints it)',
@@ -2537,7 +2889,6 @@ export const W7_MISSIONS: readonly Mission[] = [
                     'The outsider tries SSH on the same server. R10’s ACL drops the packet. But the sensor saw a copy as it arrived at R10.',
                 },
                 {
-        missionOnly: true,
                   device: 'sensor',
                   command: 'ids alerts',
                   caption:
@@ -2906,6 +3257,171 @@ export const W7_MISSIONS: readonly Mission[] = [
           'First, take stock. Run `show ip interface brief` on R1 to see the three zones, `show mac address-table` on sw1 to see the office ports, and `ids rules` on ids1. Then work through the audit list one requirement at a time.',
         writeup:
           'Each requirement maps to one control. An inbound ACL on Gi0/2 permits HTTP to the DMZ web server and established replies to the office; the IDS gets an SSH rule with a per-source threshold for outside sources; and `switchport port-security` goes on Fa0/1 and Fa0/2. Verify each with the matching test: `curl` from outside, `nc -z` to an office host, `ids alerts`, `show port-security`. Lesson: hardening is a checklist turned into tested controls, and defence in depth means layers fail independently.',
+      },
+      {
+        kind: 'lab',
+        id: 'lab-segment',
+        conceptId: 'w7-trust',
+        title: 'Segment the flat office',
+        objective:
+          'Apply the new policy on R1: users may open only the file share (TCP 445) on files and the intranet (port 80) on intra; users cannot reach the admin network; admins keep SSH to the servers; and no server may start a connection to a user PC. Filters must sit where traffic enters R1.',
+        scenario: {
+          seed: 771,
+          devices: [
+            {
+              kind: 'host',
+              id: 'u1',
+              name: 'user-pc',
+              ip: '10.71.10.21/24',
+              gateway: '10.71.10.1',
+              services: [{ kind: 'tcp', port: 445, name: 'smb' }],
+            },
+            { kind: 'switch', id: 'sw1', name: 'SW-SERVERS' },
+            {
+              kind: 'host',
+              id: 'files',
+              ip: '10.71.20.10/24',
+              gateway: '10.71.20.1',
+              services: [
+                { kind: 'tcp', port: 445, name: 'smb' },
+                { kind: 'tcp', port: 22, name: 'ssh', banner: 'SSH-2.0-OpenSSH_9.6' },
+              ],
+            },
+            {
+              kind: 'host',
+              id: 'intra',
+              ip: '10.71.20.80/24',
+              gateway: '10.71.20.1',
+              services: [
+                { kind: 'http', body: '<h1>Intranet</h1>' },
+                { kind: 'tcp', port: 22, name: 'ssh', banner: 'SSH-2.0-OpenSSH_9.6' },
+              ],
+            },
+            {
+              kind: 'host',
+              id: 'adm',
+              name: 'admin-pc',
+              ip: '10.71.30.5/24',
+              gateway: '10.71.30.1',
+            },
+            {
+              kind: 'router',
+              id: 'r1',
+              name: 'R1-CORE',
+              interfaces: {
+                'Gi0/0': { ip: '10.71.10.1/24' },
+                'Gi0/1': { ip: '10.71.20.1/24' },
+                'Gi0/2': { ip: '10.71.30.1/24' },
+              },
+              config: [
+                'access-list 170 permit tcp 10.71.10.0 0.0.0.255 host 10.71.20.10 eq 445',
+                'access-list 170 permit tcp 10.71.10.0 0.0.0.255 host 10.71.20.80 eq 80',
+                'interface Gi0/0',
+                'ip access-group 170 out',
+              ],
+            },
+          ],
+          links: [
+            { a: 'u1:eth0', b: 'r1:Gi0/0' },
+            { a: 'r1:Gi0/1', b: 'sw1:Fa0/8' },
+            { a: 'files:eth0', b: 'sw1:Fa0/1' },
+            { a: 'intra:eth0', b: 'sw1:Fa0/2' },
+            { a: 'adm:eth0', b: 'r1:Gi0/2' },
+          ],
+        },
+        consoles: ['u1', 'adm', 'files', 'r1'],
+        checks: [
+          {
+            type: 'tcp-port',
+            from: 'u1',
+            to: '10.71.20.10',
+            port: 445,
+            expect: 'open',
+            description: 'users open the file share',
+          },
+          {
+            type: 'http',
+            from: 'u1',
+            to: '10.71.20.80',
+            contains: 'Intranet',
+            description: 'users load the intranet',
+          },
+          {
+            type: 'tcp-port',
+            from: 'u1',
+            to: '10.71.20.10',
+            port: 22,
+            expect: 'closed',
+            description: 'users cannot SSH to the servers',
+          },
+          {
+            type: 'no-reach',
+            from: 'u1',
+            to: '10.71.30.5',
+            description: 'users cannot reach the admin network',
+          },
+          {
+            type: 'tcp-port',
+            from: 'adm',
+            to: '10.71.20.10',
+            port: 22,
+            expect: 'open',
+            description: 'admins keep SSH to the servers',
+          },
+          {
+            type: 'tcp-port',
+            from: 'files',
+            to: '10.71.10.21',
+            port: 445,
+            expect: 'closed',
+            description: 'a server cannot open the file share on a user PC',
+          },
+          {
+            type: 'acl-applied',
+            routerId: 'r1',
+            port: 'Gi0/0',
+            direction: 'in',
+            description: 'R1 filters traffic entering from the users',
+          },
+          {
+            type: 'acl-applied',
+            routerId: 'r1',
+            port: 'Gi0/1',
+            direction: 'in',
+            description: 'R1 filters traffic entering from the servers',
+          },
+        ],
+        hints: [
+          'Today users cannot reach anything on the servers. Look at the existing list: its entries are right, but think about which packets pass through Gi0/0 outbound. Then write the policy as a table: for each zone, what may it start, and what may only come back as a reply?',
+          'List 170 is applied outbound on the users’ interface, where only packets going to users pass, so it blocks every reply. It belongs inbound. The servers need a list of their own, inbound on Gi0/1: replies to users (established TCP) and traffic to the admin network. Anything else a server starts towards a user, like ransomware spreading over SMB, then hits the implicit deny.',
+          'On Gi0/0, remove the outbound filter and apply list 170 inbound. Create list 171 with two entries, permit established TCP from 10.71.20.0 0.0.0.255 to 10.71.10.0 0.0.0.255 and permit IP from 10.71.20.0 0.0.0.255 to 10.71.30.0 0.0.0.255, and apply it inbound on Gi0/1.',
+        ],
+        solution: [
+          { device: 'r1', command: 'conf t' },
+          {
+            device: 'r1',
+            command:
+              'access-list 171 permit tcp 10.71.20.0 0.0.0.255 10.71.10.0 0.0.0.255 established',
+          },
+          {
+            device: 'r1',
+            command: 'access-list 171 permit ip 10.71.20.0 0.0.0.255 10.71.30.0 0.0.0.255',
+          },
+          { device: 'r1', command: 'interface Gi0/0' },
+          { device: 'r1', command: 'no ip access-group 170 out' },
+          { device: 'r1', command: 'ip access-group 170 in' },
+          { device: 'r1', command: 'interface Gi0/1' },
+          { device: 'r1', command: 'ip access-group 171 in' },
+        ],
+        difficulty: 'hard',
+        tags: ['acl', 'firewall', 'zero-trust', 'segmentation'],
+        minutes: 35,
+        story:
+          'After a ransomware outbreak at a sister company, the board ordered “no flat networks”. A consultant wrote the policy, started the router config, applied it at 17:55 on Friday and left. Monday 08:00: no user can open the file share or the intranet, and the policy is only half done.',
+        start:
+          'Write the policy as a table first: users, servers and admins as rows; what each may start as columns. Then test from u1 and from adm, and read R1’s access lists, where they are applied and in which direction.',
+        writeup:
+          'The consultant’s list 170 had the right entries but sat outbound on Gi0/0, where it only sees traffic going to users, so it dropped every reply from the servers. Moved inbound, it limits what users can start: SMB to files and HTTP to intra, nothing else (the implicit deny also keeps them out of the admin network). The second half of the policy needed a server-side list inbound on Gi0/1: established TCP back to users, and anything to the admin network so admin sessions work. A server can no longer start a connection to a user PC, which is exactly how ransomware spreads from a compromised server. Lesson: segmentation is a table of who may start what; filter where traffic enters, and let replies through with `established` instead of opening whole directions.',
       },
     ],
   },

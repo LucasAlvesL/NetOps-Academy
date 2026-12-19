@@ -741,6 +741,73 @@ export const W5_MISSIONS: readonly Mission[] = [
       'You will be able to read `nslookup` output and tell a timeout from NXDOMAIN.',
       'You will be able to check which DNS server a PC uses with `resolvectl status`.',
     ],
+    challenges: [
+      {
+        kind: 'lab',
+        id: 'lab-resolver',
+        conceptId: 'w5-dns',
+        title: 'Point the server at DNS',
+        objective:
+          'The backup server bk1 must resolve nas.corp to the storage box at 10.5.20.40, using the company DNS server dns1.',
+        scenario: {
+          seed: 518,
+          devices: [
+            { kind: 'switch', id: 'sw1', name: 'SW-SERVERS' },
+            { kind: 'host', id: 'bk1', name: 'backup', ip: '10.5.20.30/24', dns: '10.5.20.35' },
+            {
+              kind: 'host',
+              id: 'dns1',
+              ip: '10.5.20.53/24',
+              services: [{ kind: 'dns', records: { 'nas.corp': '10.5.20.40' } }],
+            },
+            {
+              kind: 'host',
+              id: 'nas',
+              ip: '10.5.20.40/24',
+              services: [{ kind: 'tcp', port: 445, name: 'smb' }],
+            },
+          ],
+          links: [
+            { a: 'bk1:eth0', b: 'sw1:Fa0/1' },
+            { a: 'dns1:eth0', b: 'sw1:Fa0/2' },
+            { a: 'nas:eth0', b: 'sw1:Fa0/3' },
+          ],
+        },
+        consoles: ['bk1', 'dns1'],
+        checks: [
+          {
+            type: 'dns-resolves',
+            host: 'bk1',
+            name: 'nas.corp',
+            ip: '10.5.20.40',
+            description: 'bk1 resolves nas.corp',
+          },
+          {
+            type: 'tcp-port',
+            from: 'bk1',
+            to: '10.5.20.40',
+            port: 445,
+            expect: 'open',
+            description: 'bk1 reaches the file share on the NAS',
+          },
+        ],
+        hints: [
+          'The NAS answers on its address, so the network is fine. What does bk1 use to turn a name into an address, and who does it ask?',
+          'bk1 asks a DNS server that is not there anymore. Find the address of the real DNS server: you have a console on it.',
+          'Set bk1’s DNS server for eth0 to dns1’s address, 10.5.20.53, then look the name up again.',
+        ],
+        solution: [{ device: 'bk1', command: 'resolvectl dns eth0 10.5.20.53' }],
+        difficulty: 'easy',
+        tags: ['dns', 'troubleshooting'],
+        minutes: 8,
+        story:
+          'Ticket #518: the nightly backup job fails with “could not resolve nas.corp”. The backup server bk1 was set up by hand last week from an old install template. The NAS itself is fine, and other servers resolve the name without trouble.',
+        start:
+          'On bk1, look up nas.corp and read the error. Then check which DNS server bk1 is configured to ask.',
+        writeup:
+          'bk1 was built from an old template that pointed it at 10.5.20.35, a DNS server that was retired long ago, so every lookup timed out. Machines that get their settings by DHCP were fine; a hand-configured server keeps whatever it was given. Setting the resolver to dns1 (10.5.20.53) with `resolvectl dns eth0 10.5.20.53` fixed it. Lesson: when names fail but addresses work, check which server the host asks before blaming DNS itself, and keep static servers out of old templates.',
+      },
+    ],
     steps: [
       {
         kind: 'predict',
@@ -1154,6 +1221,122 @@ export const W5_MISSIONS: readonly Mission[] = [
       'You will be able to read a PAT translation table with `show ip nat translations`.',
       'You will be able to check the three pieces of PAT on a router: inside, outside and the access list.',
     ],
+    challenges: [
+      {
+        kind: 'lab',
+        id: 'lab-port-forward',
+        conceptId: 'w5-nat',
+        title: 'Publish the booking site',
+        objective:
+          'Customers on the internet must load the booking site at http://198.51.100.2/ (port 80). The server’s SSH must not be reachable from the internet, and the office must keep browsing.',
+        scenario: {
+          seed: 527,
+          devices: [
+            { kind: 'switch', id: 'sw1', name: 'SW-BISTRO' },
+            { kind: 'host', id: 'pc1', ip: '192.168.50.10/24', gateway: '192.168.50.1' },
+            {
+              kind: 'host',
+              id: 'web',
+              name: 'booking',
+              ip: '192.168.50.20/24',
+              gateway: '192.168.50.1',
+              services: [
+                { kind: 'http', body: '<h1>Book a table</h1>' },
+                { kind: 'tcp', port: 22, name: 'ssh', banner: 'SSH-2.0-OpenSSH_9.6' },
+              ],
+            },
+            {
+              kind: 'router',
+              id: 'r1',
+              name: 'BISTRO-GW',
+              interfaces: {
+                'Gi0/0': { ip: '192.168.50.1/24' },
+                'Gi0/1': { ip: '198.51.100.2/24' },
+              },
+              config: [
+                'access-list 1 permit 192.168.50.0 0.0.0.255',
+                'interface Gi0/0',
+                'ip nat inside',
+                'interface Gi0/1',
+                'ip nat outside',
+                'exit',
+                'ip nat inside source list 1 interface Gi0/1 overload',
+                'ip nat inside source static tcp 192.168.50.21 80 198.51.100.2 8080',
+              ],
+            },
+            {
+              kind: 'host',
+              id: 'ext',
+              name: 'customer',
+              ip: '198.51.100.77/24',
+              services: [{ kind: 'http', body: 'isp portal' }],
+            },
+          ],
+          links: [
+            { a: 'pc1:eth0', b: 'sw1:Fa0/1' },
+            { a: 'web:eth0', b: 'sw1:Fa0/2' },
+            { a: 'r1:Gi0/0', b: 'sw1:Fa0/8' },
+            { a: 'r1:Gi0/1', b: 'ext:eth0' },
+          ],
+        },
+        consoles: ['ext', 'pc1', 'r1'],
+        checks: [
+          {
+            type: 'http',
+            from: 'ext',
+            to: '198.51.100.2',
+            contains: 'Book',
+            description: 'customers load the booking site on port 80',
+          },
+          {
+            type: 'tcp-port',
+            from: 'ext',
+            to: '198.51.100.2',
+            port: 22,
+            expect: 'closed',
+            description: 'the internet cannot reach the server’s SSH',
+          },
+          {
+            type: 'http',
+            from: 'pc1',
+            to: '198.51.100.77',
+            contains: 'isp',
+            description: 'the office still browses the internet',
+          },
+          {
+            type: 'nat-translates',
+            routerId: 'r1',
+            insideIp: '192.168.50.10',
+            description: 'BISTRO-GW still translates the office',
+          },
+        ],
+        hints: [
+          'From the customer, try the site on port 80 and on 8080. Then read the NAT table on BISTRO-GW: which inside host and which ports does the static entry name?',
+          'The port forward points at the wrong inside address and publishes the wrong outside port. A one-to-one static NAT (no ports) would “work” too, but it would also publish SSH and every other port of the server.',
+          'Remove the existing static entry exactly as it is written, then add a static TCP entry from 192.168.50.20 port 80 to 198.51.100.2 port 80.',
+        ],
+        solution: [
+          { device: 'r1', command: 'conf t' },
+          {
+            device: 'r1',
+            command: 'no ip nat inside source static tcp 192.168.50.21 80 198.51.100.2 8080',
+          },
+          {
+            device: 'r1',
+            command: 'ip nat inside source static tcp 192.168.50.20 80 198.51.100.2 80',
+          },
+        ],
+        difficulty: 'medium',
+        tags: ['nat', 'troubleshooting', 'http'],
+        minutes: 15,
+        story:
+          'Ticket #527: the bistro launched online bookings today. Their printed flyers say http://198.51.100.2/, but customers only get an error. The IT contractor set up “port forwarding” on the router before leaving for holiday.',
+        start:
+          'On the customer machine, try loading the site. Then compare what the flyer promises (address and port) with the NAT table on BISTRO-GW.',
+        writeup:
+          'The contractor’s static PAT entry forwarded outside port 8080 to 192.168.50.21, a host that does not exist, while the flyers promised port 80 and the site lives on .20. Replacing it with `ip nat inside source static tcp 192.168.50.20 80 198.51.100.2 80` publishes exactly one port of exactly one server; SSH stays unreachable because nothing forwards port 22. A one-to-one static NAT would also have “fixed” the site, but it would expose every port of the server. Lesson: a port forward is two addresses and two ports; check all four, and publish the smallest thing that works.',
+      },
+    ],
     steps: [
       {
         kind: 'predict',
@@ -1550,6 +1733,7 @@ export const W5_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-nat-table',
+        missionOnly: true,
         conceptId: 'w5-nat',
         prompt:
           'Look at `show ip nat translations` on R1 after loading the page. Which address does the web server see as the source of pc1’s request?',
@@ -1733,7 +1917,6 @@ export const W5_MISSIONS: readonly Mission[] = [
                   id: 'password',
                   text: 'The password you type into the site',
                   feedback: 'Everything inside the TLS session, forms included, is encrypted.',
-        missionOnly: true,
                 },
                 {
                   id: 'nothing',
@@ -2207,6 +2390,7 @@ export const W5_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-dependency',
+        missionOnly: true,
         conceptId: 'w5-dns',
         prompt:
           'Suppose you had fixed only NAT and the gateway, but not the DNS server. Which would work?',
@@ -2267,4 +2451,3 @@ export const W5_MISSIONS: readonly Mission[] = [
     ],
   },
 ];
-        missionOnly: true,

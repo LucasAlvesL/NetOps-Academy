@@ -225,6 +225,117 @@ export const W3_MISSIONS: readonly Mission[] = [
       'You will be able to pick the route a router uses when several routes match.',
       'You will be able to explain what TTL is and why every router lowers it.',
     ],
+    challenges: [
+      {
+        kind: 'lab',
+        id: 'lab-stale-route',
+        conceptId: 'w3-lookup',
+        title: 'The route that wins',
+        objective:
+          'HQ must reach the order app at 10.20.5.10 in the new data centre again, and mail in the same data centre must keep working.',
+        scenario: {
+          seed: 331,
+          devices: [
+            { kind: 'host', id: 'pc1', ip: '10.3.1.10/24', gateway: '10.3.1.1' },
+            {
+              kind: 'router',
+              id: 'r1',
+              name: 'R1-HQ',
+              interfaces: {
+                'Gi0/0': { ip: '10.3.1.1/24' },
+                'Gi0/1': { ip: '172.16.0.1/30' },
+                'Gi0/2': { ip: '172.16.9.1/30' },
+              },
+              routes: [
+                { network: '10.20.0.0/16', via: '172.16.0.2' },
+                { network: '10.20.5.0/24', via: '172.16.9.2' },
+              ],
+            },
+            {
+              kind: 'router',
+              id: 'r2',
+              name: 'R2-DC-NEW',
+              interfaces: {
+                'Gi0/0': { ip: '172.16.0.2/30' },
+                'Gi0/1': { ip: '10.20.5.1/24' },
+                'Gi0/2': { ip: '10.20.1.1/24' },
+              },
+              routes: [{ network: '10.3.1.0/24', via: '172.16.0.1' }],
+            },
+            {
+              kind: 'router',
+              id: 'r3',
+              name: 'R3-DC-OLD',
+              interfaces: { 'Gi0/0': { ip: '172.16.9.2/30' } },
+            },
+            {
+              kind: 'host',
+              id: 'app',
+              name: 'orders',
+              ip: '10.20.5.10/24',
+              gateway: '10.20.5.1',
+              services: [{ kind: 'http', body: '<h1>Orders</h1>' }],
+            },
+            {
+              kind: 'host',
+              id: 'mail',
+              ip: '10.20.1.25/24',
+              gateway: '10.20.1.1',
+              services: [{ kind: 'tcp', port: 25, name: 'smtp', banner: '220 mail ESMTP' }],
+            },
+          ],
+          links: [
+            { a: 'pc1:eth0', b: 'r1:Gi0/0' },
+            { a: 'r1:Gi0/1', b: 'r2:Gi0/0' },
+            { a: 'r1:Gi0/2', b: 'r3:Gi0/0' },
+            { a: 'r2:Gi0/1', b: 'app:eth0' },
+            { a: 'r2:Gi0/2', b: 'mail:eth0' },
+          ],
+        },
+        consoles: ['pc1', 'r1', 'r2', 'r3'],
+        checks: [
+          {
+            type: 'reach',
+            from: 'pc1',
+            to: '10.20.5.10',
+            description: 'pc1 reaches the order app',
+          },
+          {
+            type: 'http',
+            from: 'pc1',
+            to: '10.20.5.10',
+            contains: 'Orders',
+            description: 'pc1 loads the order app',
+          },
+          {
+            type: 'tcp-port',
+            from: 'pc1',
+            to: '10.20.1.25',
+            port: 25,
+            expect: 'open',
+            description: 'pc1 still reaches the mail server',
+          },
+        ],
+        hints: [
+          'Mail and orders live in the same data centre, yet only one works. Trace the path to each one from pc1 and compare.',
+          'R1 has two routes that both match 10.20.5.10. A router always picks the longest matching prefix, however old that route is. Where does that route send the traffic?',
+          'The /24 route towards the old data-centre router is left over from before the migration. Remove it, and the /16 route to the new data centre takes over.',
+        ],
+        solution: [
+          { device: 'r1', command: 'conf t' },
+          { device: 'r1', command: 'no ip route 10.20.5.0 255.255.255.0 172.16.9.2' },
+        ],
+        difficulty: 'medium',
+        tags: ['routing', 'troubleshooting'],
+        minutes: 15,
+        story:
+          'Change CHG-331 moved the order app to the new data centre last month. This morning the old data-centre router was powered on again for a decommissioning test, and since then HQ cannot reach orders. Mail, in the same new data centre, works fine.',
+        start:
+          'On pc1, run traceroute to the order app and to the mail server. Which router does each path go through?',
+        writeup:
+          'R1 held two routes covering the app: 10.20.0.0/16 towards the new data centre and an older, more specific 10.20.5.0/24 towards the old one. Longest prefix match always prefers the /24, so orders traffic went to R3-DC-OLD, which no longer knows that network and drops it. Removing the stale route with `no ip route 10.20.5.0 255.255.255.0 172.16.9.2` lets the /16 carry the traffic to the new data centre. Lesson: after a migration, delete the old specific routes, because a summary route can never beat them.',
+      },
+    ],
     steps: [
       {
         kind: 'explain',
@@ -1123,6 +1234,99 @@ export const W3_MISSIONS: readonly Mission[] = [
           'Start on R1: run `show ip route` and write down the networks R1 knows. Then do the same on R2. Is the other site’s network in each list?',
         writeup:
           'Each router knew only its directly connected networks, so packets for the far site had nowhere to go. `show ip route` on each router lacks the remote LAN. Adding `ip route 10.2.2.0 255.255.255.0 10.0.12.2` on R1 and `ip route 10.1.1.0 255.255.255.0 10.0.12.1` on R2 gives both directions a path. Lesson: routing must work both ways; a route only one way still fails, because the replies can’t get back.',
+      },
+      {
+        kind: 'lab',
+        id: 'lab-wan',
+        conceptId: 'w3-static',
+        title: 'Stitch the WAN',
+        objective:
+          'All three sites must reach each other: HQ ↔ branch B, HQ ↔ branch C, and branch B ↔ branch C (through HQ). There are several faults, on more than one device.',
+        scenario: {
+          seed: 344,
+          devices: [
+            { kind: 'host', id: 'pca', ip: '10.30.0.10/24', gateway: '10.30.0.1' },
+            { kind: 'host', id: 'pcb', ip: '10.31.0.10/24', gateway: '10.31.0.1' },
+            { kind: 'host', id: 'pcc', ip: '10.32.0.10/24', gateway: '10.32.0.254' },
+            {
+              kind: 'router',
+              id: 'r1',
+              name: 'R1-HQ',
+              interfaces: {
+                'Gi0/0': { ip: '10.30.0.1/24' },
+                'Gi0/1': { ip: '172.30.12.1/30' },
+                'Gi0/2': { ip: '172.30.13.1/30' },
+              },
+              routes: [{ network: '10.31.0.0/24', via: '172.30.12.2' }],
+            },
+            {
+              kind: 'router',
+              id: 'r2',
+              name: 'R2-BRANCH-B',
+              interfaces: { 'Gi0/0': { ip: '172.30.12.2/30' }, 'Gi0/1': { ip: '10.31.0.1/24' } },
+              routes: [{ network: '10.30.0.0/24', via: '172.30.12.1' }],
+            },
+            {
+              kind: 'router',
+              id: 'r3',
+              name: 'R3-BRANCH-C',
+              interfaces: {
+                'Gi0/0': { ip: '172.30.13.2/30' },
+                'Gi0/1': { ip: '10.32.0.1/24', shutdown: true },
+              },
+              routes: [{ network: '0.0.0.0/0', via: '172.30.13.1' }],
+            },
+          ],
+          links: [
+            { a: 'pca:eth0', b: 'r1:Gi0/0' },
+            { a: 'r1:Gi0/1', b: 'r2:Gi0/0' },
+            { a: 'r1:Gi0/2', b: 'r3:Gi0/0' },
+            { a: 'r2:Gi0/1', b: 'pcb:eth0' },
+            { a: 'r3:Gi0/1', b: 'pcc:eth0' },
+          ],
+        },
+        consoles: ['pca', 'pcb', 'pcc', 'r1', 'r2', 'r3'],
+        checks: [
+          { type: 'reach', from: 'pca', to: '10.31.0.10', description: 'HQ reaches branch B' },
+          { type: 'reach', from: 'pca', to: '10.32.0.10', description: 'HQ reaches branch C' },
+          {
+            type: 'reach',
+            from: 'pcb',
+            to: '10.32.0.10',
+            description: 'branch B reaches branch C',
+          },
+          {
+            type: 'reach',
+            from: 'pcc',
+            to: '10.31.0.10',
+            description: 'branch C reaches branch B',
+          },
+        ],
+        hints: [
+          'Work outwards from branch C, one hop at a time: can pcc reach its own router? Can that router reach HQ? Does HQ know where 10.32.0.0/24 is? Then do the same for branch B to C.',
+          'Four faults: pcc points at a gateway nobody owns, R3’s LAN interface is administratively down, R1 has no route to branch C’s LAN, and R2 only knows the HQ LAN, so it has no way to branch C.',
+          'Point pcc’s default route at 10.32.0.1 and bring R3’s Gi0/1 up. On R1, add a static route for 10.32.0.0/24 via R3 (172.30.13.2). Give R2 the same design as R3: a default route via HQ (172.30.12.1).',
+        ],
+        solution: [
+          { device: 'pcc', command: 'ip route del default' },
+          { device: 'pcc', command: 'ip route add default via 10.32.0.1' },
+          { device: 'r3', command: 'conf t' },
+          { device: 'r3', command: 'interface Gi0/1' },
+          { device: 'r3', command: 'no shutdown' },
+          { device: 'r1', command: 'conf t' },
+          { device: 'r1', command: 'ip route 10.32.0.0 255.255.255.0 172.30.13.2' },
+          { device: 'r2', command: 'conf t' },
+          { device: 'r2', command: 'ip route 0.0.0.0 0.0.0.0 172.30.12.1' },
+        ],
+        difficulty: 'hard',
+        tags: ['routing', 'troubleshooting', 'addressing'],
+        minutes: 30,
+        story:
+          'Merger day: the newly acquired branch C was patched into HQ last night by a contractor. HQ can reach branch B, but nobody can reach branch C, and branch C cannot reach anything. The agreed design: every branch sends whatever it does not know to HQ, and HQ knows every branch LAN.',
+        start:
+          'Draw the three sites and the two WAN links with their addresses. Then look at the routing table on all three routers and mark which LAN each one knows how to reach.',
+        writeup:
+          'Four independent faults stacked up. pcc used 10.32.0.254 as its gateway (nobody owns it). R3’s LAN interface Gi0/1 was shut down. R1, the hub, had no route to 10.32.0.0/24. And R2 had only a route to the HQ LAN instead of the agreed default route, so branch B could reply to HQ but never reach branch C. Each fix is small: the right host gateway, `no shutdown`, `ip route 10.32.0.0 255.255.255.0 172.30.13.2` on the hub, and `ip route 0.0.0.0 0.0.0.0 172.30.12.1` on R2. Lesson: in hub-and-spoke designs, test every pair in both directions; a path can work one way and fail the other, and every hop needs a route out and a route back.',
       },
     ],
   },
@@ -2485,6 +2689,7 @@ export const W3_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-trace-loop',
+        missionOnly: true,
         conceptId: 'w3-lookup',
         prompt:
           'In the Try it, before your fix, what did `traceroute 10.50.3.30` on pcA show after the first hop?',
@@ -2624,4 +2829,3 @@ export const W3_MISSIONS: readonly Mission[] = [
     ],
   },
 ];
-        missionOnly: true,

@@ -509,6 +509,118 @@ export const W2_MISSIONS: readonly Mission[] = [
       'You will be able to find which /26 subnet an address belongs to, using the block size.',
       'You will be able to put a host into a chosen subnet with `ip addr add`.',
     ],
+    challenges: [
+      {
+        kind: 'lab',
+        id: 'lab-renumber',
+        conceptId: 'w2-subnetting',
+        title: 'Renumber the office',
+        objective:
+          'Finish moving the office to 10.22.8.0/22: pc1 gets a lease in the new subnet with R1 as gateway and dns1 as name server, dns1 keeps host number .53 in the new subnet, and pc1 can load www.example. Several things still use the old plan.',
+        scenario: {
+          seed: 222,
+          devices: [
+            { kind: 'switch', id: 'sw1', name: 'SW-OFFICE' },
+            { kind: 'host', id: 'pc1' },
+            {
+              kind: 'host',
+              id: 'dns1',
+              ip: '192.168.1.53/24',
+              gateway: '192.168.1.1',
+              services: [{ kind: 'dns', records: { 'www.example': '203.0.113.80' } }],
+            },
+            {
+              kind: 'router',
+              id: 'r1',
+              name: 'R1',
+              interfaces: { 'Gi0/0': { ip: '10.22.8.1/22' }, 'Gi0/1': { ip: '203.0.113.1/24' } },
+              config: [
+                'ip dhcp excluded-address 192.168.1.1 192.168.1.99',
+                'ip dhcp pool OFFICE',
+                'network 192.168.1.0 255.255.255.0',
+                'default-router 192.168.1.1',
+                'dns-server 192.168.1.53',
+              ],
+            },
+            {
+              kind: 'host',
+              id: 'web',
+              ip: '203.0.113.80/24',
+              gateway: '203.0.113.1',
+              services: [{ kind: 'http', body: '<h1>Example Domain</h1>' }],
+            },
+          ],
+          links: [
+            { a: 'pc1:eth0', b: 'sw1:Fa0/1' },
+            { a: 'dns1:eth0', b: 'sw1:Fa0/2' },
+            { a: 'r1:Gi0/0', b: 'sw1:Fa0/8' },
+            { a: 'r1:Gi0/1', b: 'web:eth0' },
+          ],
+        },
+        consoles: ['pc1', 'dns1', 'r1'],
+        checks: [
+          {
+            type: 'host-address',
+            host: 'dns1',
+            cidr: '10.22.8.53/22',
+            description: 'dns1 lives in the new subnet, keeping host number .53',
+          },
+          {
+            type: 'dhcp-leased',
+            host: 'pc1',
+            subnet: '10.22.8.0/22',
+            description: 'pc1 leases an address in the new subnet',
+          },
+          {
+            type: 'host-gateway',
+            host: 'pc1',
+            gateway: '10.22.8.1',
+            description: 'pc1 learns R1 as its gateway',
+          },
+          {
+            type: 'dns-resolves',
+            host: 'pc1',
+            name: 'www.example',
+            ip: '203.0.113.80',
+            description: 'pc1 resolves www.example through dns1',
+          },
+          {
+            type: 'http',
+            from: 'pc1',
+            to: '203.0.113.80',
+            contains: 'Example',
+            description: 'pc1 loads the www.example page',
+          },
+        ],
+        hints: [
+          'List everything that still carries the old 192.168.1.x plan: check dns1’s own settings, then every line of the DHCP pool on R1. What mask does a /22 have?',
+          'A /22 is 255.255.252.0, so 10.22.8.0/22 runs from 10.22.8.0 to 10.22.11.255. dns1 needs its new address and a gateway in that range. The pool needs the new network, gateway and DNS server, and the reserved .1 to .99 range must move too.',
+          'On dns1: remove the old address and route, add 10.22.8.53/22 and a default route via 10.22.8.1. On R1: exclude 10.22.8.1 to 10.22.8.99, and in pool OFFICE set the network to 10.22.8.0 with mask 255.255.252.0, the default router to 10.22.8.1 and the DNS server to 10.22.8.53. Then renew pc1’s lease.',
+        ],
+        solution: [
+          { device: 'dns1', command: 'ip route del default' },
+          { device: 'dns1', command: 'ip addr del 192.168.1.53/24 dev eth0' },
+          { device: 'dns1', command: 'ip addr add 10.22.8.53/22 dev eth0' },
+          { device: 'dns1', command: 'ip route add default via 10.22.8.1' },
+          { device: 'r1', command: 'conf t' },
+          { device: 'r1', command: 'ip dhcp excluded-address 10.22.8.1 10.22.8.99' },
+          { device: 'r1', command: 'ip dhcp pool OFFICE' },
+          { device: 'r1', command: 'network 10.22.8.0 255.255.252.0' },
+          { device: 'r1', command: 'default-router 10.22.8.1' },
+          { device: 'r1', command: 'dns-server 10.22.8.53' },
+          { device: 'pc1', command: 'dhclient' },
+        ],
+        difficulty: 'hard',
+        tags: ['subnetting', 'dhcp', 'dns', 'addressing'],
+        minutes: 30,
+        story:
+          'Project NET-212: the office /24 is full. The new plan is 10.22.8.0/22 with R1 at .1, and addresses up to .99 stay reserved for servers and printers. The network team already moved R1’s LAN interface and then went home. Everything else still follows the old plan.',
+        start:
+          'Write the new plan down first: network, mask in dotted decimal, first and last address, router, DNS server. Then compare it with dns1’s settings and R1’s DHCP pool.',
+        writeup:
+          'Renumbering touches every place an address is written down. Here: dns1 still had 192.168.1.53/24 and the old gateway, and R1’s pool still served 192.168.1.0/24 with the old router and DNS addresses, so pc1 could not get a lease at all. The fix: dns1 moved to 10.22.8.53/22 (mask 255.255.252.0) with gateway 10.22.8.1; the pool got `network 10.22.8.0 255.255.252.0`, the new `default-router` and `dns-server`; and 10.22.8.1–.99 were excluded so no laptop could take a server address. Lesson: a /22 is four /24s glued together, and a migration plan is a checklist of every device that stores an address.',
+      },
+    ],
     steps: [
       {
         kind: 'explain',
@@ -724,6 +836,7 @@ export const W2_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-which-subnet',
+        missionOnly: true,
         conceptId: 'w2-subnetting',
         prompt: 'In that split, which subnet does the host 192.168.1.100 belong to?',
         answer: {
@@ -836,7 +949,6 @@ export const W2_MISSIONS: readonly Mission[] = [
                   id: 'gw',
                   text: 'To the gateway’s MAC address (after an ARP for 192.168.1.1 if needed)',
                 },
-        missionOnly: true,
                 {
                   id: 'arp',
                   text: 'An ARP request for 8.8.8.8',
@@ -1031,6 +1143,7 @@ export const W2_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-asymmetric',
+        missionOnly: true,
         conceptId: 'w2-local-remote',
         prompt:
           'In the Try it, before the fix, hosta’s pings timed out while hostb’s failed at once. Why did hosta get no replies?',
@@ -1143,7 +1256,6 @@ export const W2_MISSIONS: readonly Mission[] = [
             type: 'host-address',
             host: 'pc2',
             cidr: '10.0.0.200/24',
-        missionOnly: true,
             description: 'pc2 uses the LAN’s real prefix length',
           },
           {
@@ -1172,6 +1284,90 @@ export const W2_MISSIONS: readonly Mission[] = [
           'Open both consoles and run `ip addr` on pc1 and on pc2. Compare the number after the slash.',
         writeup:
           'pc2 had the right address with the wrong prefix: 10.0.0.200/25 puts it in 10.0.0.128/25, so it thought pc1 (10.0.0.10) was on another network and tried to use a gateway it didn’t have. `ip addr` on pc2 shows the /25. Replacing it with `ip addr del 10.0.0.200/25 dev eth0` and `ip addr add 10.0.0.200/24 dev eth0` makes both hosts agree on the subnet. Lesson: a wrong mask breaks communication in one direction first, which makes it confusing to diagnose.',
+      },
+      {
+        kind: 'lab',
+        id: 'lab-gateway',
+        conceptId: 'w2-local-remote',
+        title: 'Wrong way out',
+        objective:
+          'pc1 must reach the payroll server on the other subnet, without breaking printing on its own subnet.',
+        scenario: {
+          seed: 231,
+          devices: [
+            { kind: 'switch', id: 'sw1', name: 'SW-ACCOUNTS' },
+            { kind: 'host', id: 'pc1', ip: '10.2.30.10/24', gateway: '10.2.30.254' },
+            {
+              kind: 'host',
+              id: 'prn',
+              name: 'printer',
+              ip: '10.2.30.50/24',
+              gateway: '10.2.30.1',
+              services: [{ kind: 'tcp', port: 9100, name: 'jetdirect' }],
+            },
+            {
+              kind: 'router',
+              id: 'r1',
+              name: 'R1',
+              interfaces: { 'Gi0/0': { ip: '10.2.30.1/24' }, 'Gi0/1': { ip: '10.2.40.1/24' } },
+            },
+            {
+              kind: 'host',
+              id: 'pay',
+              name: 'payroll',
+              ip: '10.2.40.20/24',
+              gateway: '10.2.40.1',
+              services: [{ kind: 'http', body: '<h1>Payroll</h1>' }],
+            },
+          ],
+          links: [
+            { a: 'pc1:eth0', b: 'sw1:Fa0/1' },
+            { a: 'prn:eth0', b: 'sw1:Fa0/2' },
+            { a: 'r1:Gi0/0', b: 'sw1:Fa0/8' },
+            { a: 'r1:Gi0/1', b: 'pay:eth0' },
+          ],
+        },
+        consoles: ['pc1', 'prn', 'r1'],
+        checks: [
+          {
+            type: 'host-gateway',
+            host: 'pc1',
+            gateway: '10.2.30.1',
+            description: 'pc1 sends off-subnet traffic to R1',
+          },
+          {
+            type: 'http',
+            from: 'pc1',
+            to: '10.2.40.20',
+            description: 'pc1 opens the payroll page',
+          },
+          {
+            type: 'tcp-port',
+            from: 'pc1',
+            to: '10.2.30.50',
+            port: 9100,
+            expect: 'open',
+            description: 'pc1 can still print',
+          },
+        ],
+        hints: [
+          'Printing works and payroll does not. What is different about the two destinations, from pc1’s point of view?',
+          'The printer is on pc1’s own subnet, so pc1 talks to it directly. The payroll server is not, so pc1 hands that traffic to its default gateway. Compare pc1’s gateway with the router’s address on that subnet.',
+          'Remove pc1’s default route and add a new one that points at R1’s Gi0/0 address, 10.2.30.1.',
+        ],
+        solution: [
+          { device: 'pc1', command: 'ip route del default' },
+          { device: 'pc1', command: 'ip route add default via 10.2.30.1' },
+        ],
+        difficulty: 'easy',
+        tags: ['addressing', 'routing', 'troubleshooting'],
+        minutes: 8,
+        story:
+          'Ticket #233: Since her PC was reinstalled, Dana in accounting can print, but the payroll page on the server subnet times out. Her colleagues on the same switch have no problem.',
+        start:
+          'On pc1, look at its address and its routing table. Then look at the printer, which works: what does its gateway say?',
+        writeup:
+          'pc1’s default gateway was 10.2.30.254, an address nobody owns. Traffic to the printer never uses the gateway because the printer is on the same /24, which is why printing kept working. Traffic to 10.2.40.20 is off-subnet, so pc1 tried to send it to .254, its ARP got no answer, and the request died. Replacing the default route with `via 10.2.30.1` (R1) fixes it. Lesson: “some things work” usually means local works and remote does not, and that points straight at the gateway.',
       },
     ],
   },
@@ -1832,6 +2028,7 @@ export const W2_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-route-table',
+        missionOnly: true,
         conceptId: 'w2-local-remote',
         prompt:
           'In the Try it you ran `show ip route` after enabling Gi0/1. Which code marks the floor 2 network, and why did that line only appear once the interface was up?',
@@ -1968,4 +2165,3 @@ export const W2_MISSIONS: readonly Mission[] = [
     ],
   },
 ];
-        missionOnly: true,
