@@ -1,10 +1,15 @@
-import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { DatePipe, PercentPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { LABS, MISSIONS } from '../../content/catalog';
 import { BackupService } from '../../core/backup/backup.service';
+import { LabProgressStore } from '../../core/labs/lab-progress.store';
 import { ProgressStore } from '../../core/progress/progress.store';
+import { RANKS } from '../../core/progress/ranks';
 import { StoragePersistence } from '../../core/storage/storage-persistence';
+import { ThemeChoice, ThemeService } from '../../core/theme/theme.service';
 import { LearningStore } from '../../learning/learning.store';
+import { Icon, IconName } from '../../shared/ui/icon';
 import { XpBar } from '../../shared/ui/xp-bar';
 
 interface StatusMessage {
@@ -14,7 +19,7 @@ interface StatusMessage {
 
 @Component({
   selector: 'app-profile',
-  imports: [DatePipe, XpBar],
+  imports: [DatePipe, PercentPipe, RouterLink, XpBar, Icon],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,16 +27,50 @@ interface StatusMessage {
 export class ProfilePage {
   protected readonly store = inject(ProgressStore);
   protected readonly persistence = inject(StoragePersistence);
+  protected readonly theme = inject(ThemeService);
   private readonly backup = inject(BackupService);
-  private readonly learning = inject(LearningStore);
+  protected readonly learning = inject(LearningStore);
+  protected readonly labs = inject(LabProgressStore);
   private readonly router = inject(Router);
 
   protected readonly busy = signal(false);
   protected readonly message = signal<StatusMessage | null>(null);
   protected readonly confirmingReset = signal(false);
 
+  protected readonly missionTotal = MISSIONS.length;
+  protected readonly labTotal = LABS.length;
+  protected readonly themes: readonly { value: ThemeChoice; label: string; icon: IconName }[] = [
+    { value: 'system', label: 'System', icon: 'monitor' },
+    { value: 'light', label: 'Light', icon: 'sun' },
+    { value: 'dark', label: 'Dark', icon: 'moon' },
+  ];
+
+  /** Up to two letters for the avatar: "net-ops_7" → "NO". */
+  protected readonly initials = computed(() => {
+    const words = (this.store.profile()?.callsign ?? '').split(/[-_\s]+/).filter(Boolean);
+    return words
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join('')
+      .toUpperCase();
+  });
+
+  /** Every rank, marked reached / current / ahead, so the student sees what comes next. */
+  protected readonly ranks = computed(() => {
+    const current = this.store.rank().index;
+    return RANKS.map((rank, i) => ({
+      ...rank,
+      state: i < current ? 'reached' : i === current ? 'current' : 'ahead',
+    }));
+  });
+
   constructor() {
     void this.persistence.refresh();
+    void this.labs.load(); // only the Labs pages load it otherwise
+  }
+
+  protected setTheme(event: Event): void {
+    this.theme.set((event.target as HTMLInputElement).value as ThemeChoice);
   }
 
   protected async protectStorage(): Promise<void> {
