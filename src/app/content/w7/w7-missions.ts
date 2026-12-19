@@ -709,6 +709,7 @@ export const W7_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-direction',
+        missionOnly: true,
         conceptId: 'w7-firewall',
         prompt: 'In which direction did you apply the ACL on the internet interface? (in or out)',
         answer: {
@@ -2078,6 +2079,7 @@ export const W7_MISSIONS: readonly Mission[] = [
       {
         kind: 'guided',
         id: 'guided-portsec',
+        missionOnly: true,
         conceptId: 'w7-l2sec',
         title: 'Try it: protect a switch port',
         objective: 'Switch on port security for the desk port Fa0/4 on sw6, then check its status.',
@@ -2535,6 +2537,7 @@ export const W7_MISSIONS: readonly Mission[] = [
                     'The outsider tries SSH on the same server. R10’s ACL drops the packet. But the sensor saw a copy as it arrived at R10.',
                 },
                 {
+        missionOnly: true,
                   device: 'sensor',
                   command: 'ids alerts',
                   caption:

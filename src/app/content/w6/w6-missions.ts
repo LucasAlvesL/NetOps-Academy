@@ -590,6 +590,7 @@ export const W6_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-arp-count',
+        missionOnly: true,
         conceptId: 'w6-capture',
         prompt:
           'Before the fix, which protocol filled pc1’s capture when it pinged 10.6.0.20? (one word)',
@@ -981,6 +982,7 @@ export const W6_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-flag',
+        missionOnly: true,
         conceptId: 'w6-dissect',
         prompt: 'Which TCP flag did the server send back before the fix? (its short name)',
         answer: {
@@ -1406,6 +1408,7 @@ export const W6_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-talker',
+        missionOnly: true,
         conceptId: 'w6-flows',
         prompt: 'Which address was the scanner? (the full IPv4 address)',
         answer: {
@@ -1834,6 +1837,7 @@ export const W6_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-rogue-gw',
+        missionOnly: true,
         conceptId: 'w6-anomaly',
         prompt:
           'Before the fix, what gateway did the rogue server hand out? (the full IPv4 address)',
@@ -2284,6 +2288,7 @@ export const W6_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-boss-who',
+        missionOnly: true,
         conceptId: 'w6-anomaly',
         prompt: 'Which device impersonated the gateway? (its host name)',
         answer: {

@@ -1733,6 +1733,7 @@ export const W5_MISSIONS: readonly Mission[] = [
                   id: 'password',
                   text: 'The password you type into the site',
                   feedback: 'Everything inside the TLS session, forms included, is encrypted.',
+        missionOnly: true,
                 },
                 {
                   id: 'nothing',
@@ -2266,3 +2267,4 @@ export const W5_MISSIONS: readonly Mission[] = [
     ],
   },
 ];
+        missionOnly: true,

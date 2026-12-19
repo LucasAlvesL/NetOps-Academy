@@ -230,6 +230,11 @@ export interface QuestionStep {
   readonly hints: Hints;
   /** Why the answer is right. Shown once the student has solved (or revealed) it. */
   readonly explanation: string;
+  /**
+   * Asks about this mission's own lab, replay or story (an address it showed, "before the fix",
+   * "the previous question"). Answerable only right there, so mastery checks leave it out.
+   */
+  readonly missionOnly?: boolean;
 }
 
 /** Declarative lab check; `description` is what the student sees, so it must not give the fix away. */

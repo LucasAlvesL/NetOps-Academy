@@ -2624,3 +2624,4 @@ export const W3_MISSIONS: readonly Mission[] = [
     ],
   },
 ];
+        missionOnly: true,

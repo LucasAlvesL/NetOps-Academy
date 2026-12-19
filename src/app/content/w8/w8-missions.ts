@@ -2515,6 +2515,7 @@ export const W8_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-order',
+        missionOnly: true,
         conceptId: 'w8-dhcp-attacks',
         prompt:
           'After containing the attacker you request a new lease for pc2, but get no offer at all. What did you forget?',

@@ -441,6 +441,7 @@ export const W2_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-broadcast-addr',
+        missionOnly: true,
         conceptId: 'w2-ipv4',
         prompt: 'And its broadcast address?',
         answer: {
@@ -835,6 +836,7 @@ export const W2_MISSIONS: readonly Mission[] = [
                   id: 'gw',
                   text: 'To the gateway’s MAC address (after an ARP for 192.168.1.1 if needed)',
                 },
+        missionOnly: true,
                 {
                   id: 'arp',
                   text: 'An ARP request for 8.8.8.8',
@@ -1141,6 +1143,7 @@ export const W2_MISSIONS: readonly Mission[] = [
             type: 'host-address',
             host: 'pc2',
             cidr: '10.0.0.200/24',
+        missionOnly: true,
             description: 'pc2 uses the LAN’s real prefix length',
           },
           {
@@ -1965,3 +1968,4 @@ export const W2_MISSIONS: readonly Mission[] = [
     ],
   },
 ];
+        missionOnly: true,

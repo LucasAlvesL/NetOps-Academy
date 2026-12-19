@@ -10,6 +10,8 @@ export const MAX_REVIEW_SESSION = 20;
 /**
  * Mastery check: interleaved retrieval across the whole world, no hints. Questions come from the
  * concepts' review pools plus the missions' practice questions, shuffled so topics are mixed.
+ * Questions tied to one mission's lab or story are left out: a world later, nobody should need
+ * to remember which host was the scanner.
  */
 export function buildMasteryQuiz(
   concepts: readonly Concept[],
@@ -19,7 +21,9 @@ export function buildMasteryQuiz(
 ): QuestionStep[] {
   const pool = [
     ...concepts.flatMap((c) => c.reviewQuestions),
-    ...missions.flatMap((m) => m.steps.filter((s): s is QuestionStep => s.kind === 'question')),
+    ...missions.flatMap((m) =>
+      m.steps.filter((s): s is QuestionStep => s.kind === 'question' && !s.missionOnly),
+    ),
   ];
   return shuffle(pool, seed).slice(0, size);
 }

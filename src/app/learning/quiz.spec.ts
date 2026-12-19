@@ -1,5 +1,7 @@
-import { CONCEPTS, CONCEPTS_BY_ID, missionsForWorld } from '../content/catalog';
+import { CONCEPTS, CONCEPTS_BY_ID, conceptsForWorld, missionsForWorld } from '../content/catalog';
 import { ReviewCard } from '../core/progress/progress.model';
+import { WORLDS } from '../content/worlds';
+import { QuestionStep } from './mission.model';
 import { buildMasteryQuiz, buildReviewSession, shuffle } from './quiz';
 
 const now = new Date('2026-03-10T12:00:00.000Z');
@@ -23,6 +25,28 @@ describe('shuffle', () => {
 });
 
 describe('buildMasteryQuiz', () => {
+  // Phrases that tie a question to its mission's lab, replay or previous question.
+  const CONTEXTUAL =
+    /\b(in the try it|in the animation|before (the|your) fix|previous question|in that split|and its)\b/i;
+
+  it('marks every question that leans on its mission, and never asks those in a mastery check', () => {
+    const missions = WORLDS.flatMap((w) => missionsForWorld(w.id));
+    const questions = missions.flatMap((m) =>
+      m.steps.filter((s): s is QuestionStep => s.kind === 'question'),
+    );
+    const unmarked = questions.filter((q) => CONTEXTUAL.test(q.prompt) && !q.missionOnly);
+    expect(unmarked.map((q) => q.id)).toEqual([]);
+
+    const sizes: number[] = [];
+    for (const w of WORLDS) {
+      const quiz = buildMasteryQuiz(conceptsForWorld(w.id), missionsForWorld(w.id), 7, 1000);
+      expect(quiz.filter((q) => q.missionOnly).map((q) => q.id)).toEqual([]);
+      sizes.push(quiz.length);
+    }
+    // Enough standalone questions left for a real check in every world (World 6 is the smallest).
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(8);
+  });
+
   it('mixes review and mission questions without duplicates', () => {
     const quiz = buildMasteryQuiz(CONCEPTS, missionsForWorld('w0'), 42);
     expect(quiz.length).toBe(10);

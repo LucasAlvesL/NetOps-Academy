@@ -908,6 +908,7 @@ export const W1_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-pc2-learned',
+        missionOnly: true,
         conceptId: 'w1-switching',
         prompt:
           'In the animation, pc2 sent nothing, yet the very first frame of the ping reached pc2’s port. Why?',
@@ -1345,6 +1346,7 @@ export const W1_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-pc3-mac',
+        missionOnly: true,
         conceptId: 'w1-arp',
         prompt: 'In the Try it, which MAC address did hosta learn for 10.7.0.40?',
         answer: {
@@ -1398,6 +1400,7 @@ export const W1_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-arp-defence',
+        missionOnly: true,
         conceptId: 'w1-arp',
         prompt: 'Which control on the access switch stops the attack in the previous question?',
         answer: {
@@ -1859,6 +1862,7 @@ export const W1_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-vlan',
+        missionOnly: true,
         conceptId: 'w1-loops',
         prompt:
           'The storm hit every device on the floor, including the payment terminals. What would have limited the damage to one group of devices?',

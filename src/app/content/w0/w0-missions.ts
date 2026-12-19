@@ -518,6 +518,7 @@ export const W0_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-200',
+        missionOnly: true,
         conceptId: 'w0-binary',
         prompt: 'Now the other direction. Convert 1100 1000 to decimal.',
         answer: {
@@ -819,6 +820,7 @@ export const W0_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-switch-address',
+        missionOnly: true,
         conceptId: 'w0-host-config',
         prompt:
           'In the Try it, `show mac address-table` showed which hardware address sits behind each switch port. Which address does a switch use to decide where to send a message?',
@@ -1543,6 +1545,7 @@ export const W0_MISSIONS: readonly Mission[] = [
       {
         kind: 'question',
         id: 'q-broadcast-dst',
+        missionOnly: true,
         conceptId: 'w0-hex',
         prompt:
           'In the Try it, the first frame was the ARP request. What was its destination MAC address? (Any common notation.)',
