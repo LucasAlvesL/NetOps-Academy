@@ -59,6 +59,13 @@
   &.wide {
     max-width: none;
   }
+
+  /* A capture replay needs room for its diagram and explanation side by side. */
+  @media (min-width: 75rem) {
+    &:has(app-scenario-widget) {
+      max-width: 76rem;
+    }
+  }
   @media (max-width: 600px) {
     padding: var(--space-4);
   }

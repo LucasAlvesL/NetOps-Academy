@@ -81,6 +81,9 @@
     font-size: 14px;
     font-weight: 700;
     text-anchor: middle;
+    paint-order: stroke;
+    stroke: var(--color-surface);
+    stroke-width: 4px;
   }
 
   .addr {

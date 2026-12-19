@@ -3,6 +3,42 @@
   gap: var(--space-6);
 }
 
+/* Desktop: the path beside the topics and boss, and the six mission steps in one row,
+   so the path is on screen without scrolling. */
+@media (min-width: 75rem) {
+  :host {
+    grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+    grid-template-areas:
+      'back back'
+      'header header'
+      'path side'
+      'how how';
+    align-items: start;
+  }
+
+  .back {
+    grid-area: back;
+  }
+  .header {
+    grid-area: header;
+  }
+  .path {
+    grid-area: path;
+  }
+  .how {
+    grid-area: how;
+  }
+
+  .grid {
+    grid-area: side;
+    grid-template-columns: 1fr;
+  }
+
+  .loop {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
 .back {
   font-weight: 600;
   text-decoration: none;
@@ -39,7 +75,8 @@
 
 .loop {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  /* 18rem gives 3 + 3 for the six steps instead of leaving one orphan card. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: var(--space-3);
   margin: 0 0 var(--space-4);
   padding: 0;
@@ -49,6 +86,7 @@
   li {
     counter-increment: step;
     display: grid;
+    align-content: start;
     gap: var(--space-1);
     padding: var(--space-3);
     border-radius: var(--radius-md);
@@ -86,15 +124,31 @@
 
 .mission {
   position: relative;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-2) var(--space-4);
 
+  /* Muted colours, not opacity: faded text fails 4.5:1 contrast. */
   &.locked {
-    .mission-info,
+    h3 {
+      color: var(--color-text-muted);
+    }
+
     .node {
-      opacity: 0.55;
+      border-style: dashed;
+      color: var(--color-text-muted);
+      box-shadow: none;
+    }
+  }
+
+  /* Phones: the node column stays beside the text, so the path line never crosses it. */
+  @media (max-width: 40rem) {
+    grid-template-columns: 3rem minmax(0, 1fr);
+    align-items: start;
+
+    .mission-action {
+      grid-column: 2;
     }
   }
 
@@ -158,8 +212,18 @@
   font-weight: 700;
 }
 
-.mission-info {
-  flex: 1 1 16rem;
+.mission-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.lock {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
 }
 
 .coming-soon {

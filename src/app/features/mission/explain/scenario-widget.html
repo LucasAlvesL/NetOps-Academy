@@ -7,166 +7,172 @@
   @if (error(); as message) {
     <p class="status status-error" role="alert">{{ message }}</p>
   } @else if (recording(); as rec) {
-    <div class="stage">
-      <app-topology-view
-        [snapshot]="rec.network"
-        [selected]="frame()?.from ?? null"
-        [activeLinks]="frame() ? [frame()!.linkId] : []"
-        [pulse]="index()"
-      />
-      <svg
-        class="packets"
-        [class.still]="reducedMotion"
-        viewBox="0 0 800 420"
-        aria-hidden="true"
-        focusable="false"
-      >
-        @for (p of packet() ? [packet()!] : []; track p.key) {
-          <g
-            class="packet"
-            [class]="'packet proto-' + p.frame.protocol"
-            [style.--fx]="p.from.x + 'px'"
-            [style.--fy]="p.from.y + 'px'"
-            [style.--tx]="p.to.x + 'px'"
-            [style.--ty]="p.to.y + 'px'"
-            [style.--glide]="glideMs() + 'ms'"
-          >
-            <circle r="14" />
-            <text dy="4">{{ p.frame.protocol.toUpperCase().slice(0, 4) }}</text>
-          </g>
-        }
-      </svg>
-    </div>
-
-    @if (legend().length > 0) {
-      <ul class="legend" aria-label="Packet colours">
-        @for (item of legend(); track item.protocol) {
-          <li><span class="dot" [class]="'dot proto-' + item.protocol"></span>{{ item.label }}</li>
-        }
-      </ul>
-    }
-
-    <div class="caption" aria-live="polite">
-      @if (beat(); as b) {
-        <p class="eyebrow">
-          Step {{ beatIndex() + 1 }} of {{ widget().beats.length }}
-          @if (frameInBeat(); as f) {
-            · frame {{ f.n }} of {{ f.of }}
+    <div class="watch">
+      <div class="stage">
+        <app-topology-view
+          [snapshot]="rec.network"
+          [selected]="frame()?.from ?? null"
+          [activeLinks]="frame() ? [frame()!.linkId] : []"
+          [pulse]="index()"
+        />
+        <svg
+          class="packets"
+          [class.still]="reducedMotion"
+          [attr.viewBox]="viewBox()"
+          aria-hidden="true"
+          focusable="false"
+        >
+          @for (p of packet() ? [packet()!] : []; track p.key) {
+            <g
+              class="packet"
+              [class]="'packet proto-' + p.frame.protocol"
+              [style.--fx]="p.from.x + 'px'"
+              [style.--fy]="p.from.y + 'px'"
+              [style.--tx]="p.to.x + 'px'"
+              [style.--ty]="p.to.y + 'px'"
+              [style.--glide]="glideMs() + 'ms'"
+            >
+              <circle r="14" />
+              <text dy="4">{{ p.frame.protocol.toUpperCase().slice(0, 4) }}</text>
+            </g>
           }
-        </p>
-        <p class="beat-caption"><app-rich-text [text]="b.caption" /></p>
-        @if (frame(); as f) {
-          <p class="frame">
-            <strong>{{ f.from }} → {{ f.to }}</strong>
-            <span class="badge" [class]="'badge proto-text-' + f.protocol">{{
-              protocolLabels[f.protocol]
-            }}</span>
-            @if (f.broadcast) {
-              <span class="badge badge-muted">broadcast</span>
-            }
-            <span class="mono summary">{{ f.summary }}</span>
-          </p>
-        } @else {
-          <p class="frame muted">
-            No frames: this command only reads or changes the device itself.
-          </p>
-        }
-      } @else {
-        <p class="muted">
-          {{ widget().beats.length }} step{{ widget().beats.length === 1 ? '' : 's' }},
-          {{ moments().length }} moment{{ moments().length === 1 ? '' : 's' }}. Press play, or step
-          through one frame at a time.
-        </p>
+        </svg>
+      </div>
+
+      @if (legend().length > 0) {
+        <ul class="legend" aria-label="Packet colours">
+          @for (item of legend(); track item.protocol) {
+            <li>
+              <span class="dot" [class]="'dot proto-' + item.protocol"></span>{{ item.label }}
+            </li>
+          }
+        </ul>
       }
+
+      <div class="controls" role="group" aria-label="Animation controls">
+        <button type="button" class="btn" aria-label="Restart" (click)="restart()">⏮</button>
+        <button
+          type="button"
+          class="btn"
+          aria-label="Previous frame"
+          [disabled]="index() < 0"
+          (click)="step(-1)"
+        >
+          ◀
+        </button>
+        <button type="button" class="btn btn-primary play" (click)="toggle()">
+          {{ playing() ? 'Pause' : index() >= last() && last() >= 0 ? 'Replay' : 'Play' }}
+        </button>
+        <button
+          type="button"
+          class="btn"
+          aria-label="Next frame"
+          [disabled]="index() >= last()"
+          (click)="step(1)"
+        >
+          ▶
+        </button>
+        <span class="speeds" role="group" aria-label="Speed">
+          @for (s of speeds; track s) {
+            <button
+              type="button"
+              class="speed"
+              [class.active]="speed() === s"
+              [attr.aria-pressed]="speed() === s"
+              (click)="setSpeed(s)"
+            >
+              {{ s }}×
+            </button>
+          }
+        </span>
+        <span class="muted progress">{{ index() + 1 }} / {{ moments().length }}</span>
+      </div>
     </div>
 
-    @if (beat(); as b) {
-      <div class="terminal" role="region" aria-label="Command output">
-        <p class="line cmd">{{ b.device }}$ {{ b.command }}</p>
-        @for (line of beatResult()?.output ?? []; track $index) {
-          <p class="line" [class.err]="!beatResult()?.ok">{{ line }}</p>
-        }
-      </div>
-    }
-
-    @if (tables().length > 0) {
-      <div class="tables">
-        @for (t of tables(); track t.device + t.table) {
-          <table>
-            <caption>
-              {{
-                t.device
-              }}
-              ·
-              {{
-                tableLabels[t.table]
-              }}
-            </caption>
-            <thead>
-              <tr>
-                @for (c of t.columns; track c) {
-                  <th scope="col">{{ c }}</th>
-                }
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of t.rows; track row.join('|'); let r = $index) {
-                <tr [class.fresh]="t.fresh[r]">
-                  @for (cell of row; track $index) {
-                    <td class="mono">{{ cell }}</td>
-                  }
-                  @if (t.fresh[r]) {
-                    <td class="visually-hidden">new</td>
-                  }
-                </tr>
-              } @empty {
-                <tr>
-                  <td class="muted" [attr.colspan]="t.columns.length">empty</td>
-                </tr>
+    <div class="read">
+      <div class="caption" aria-live="polite">
+        @if (beat(); as b) {
+          <p class="eyebrow">
+            Step {{ beatIndex() + 1 }} of {{ widget().beats.length }}
+            @if (frameInBeat(); as f) {
+              · frame {{ f.n }} of {{ f.of }}
+            }
+          </p>
+          <p class="beat-caption"><app-rich-text [text]="b.caption" /></p>
+          @if (frame(); as f) {
+            <p class="frame">
+              <strong>{{ f.from }} → {{ f.to }}</strong>
+              <span class="badge" [class]="'badge proto-text-' + f.protocol">{{
+                protocolLabels[f.protocol]
+              }}</span>
+              @if (f.broadcast) {
+                <span class="badge badge-muted">broadcast</span>
               }
-            </tbody>
-          </table>
+              <span class="mono summary">{{ f.summary }}</span>
+            </p>
+          } @else {
+            <p class="frame muted">
+              No frames: this command only reads or changes the device itself.
+            </p>
+          }
+        } @else {
+          <p class="muted">
+            {{ widget().beats.length }} step{{ widget().beats.length === 1 ? '' : 's' }},
+            {{ moments().length }} moment{{ moments().length === 1 ? '' : 's' }}. Press play, or
+            step through one frame at a time.
+          </p>
         }
       </div>
-    }
 
-    <div class="controls" role="group" aria-label="Animation controls">
-      <button type="button" class="btn" aria-label="Restart" (click)="restart()">⏮</button>
-      <button
-        type="button"
-        class="btn"
-        aria-label="Previous frame"
-        [disabled]="index() < 0"
-        (click)="step(-1)"
-      >
-        ◀
-      </button>
-      <button type="button" class="btn btn-primary play" (click)="toggle()">
-        {{ playing() ? 'Pause' : index() >= last() && last() >= 0 ? 'Replay' : 'Play' }}
-      </button>
-      <button
-        type="button"
-        class="btn"
-        aria-label="Next frame"
-        [disabled]="index() >= last()"
-        (click)="step(1)"
-      >
-        ▶
-      </button>
-      <span class="speeds" role="group" aria-label="Speed">
-        @for (s of speeds; track s) {
-          <button
-            type="button"
-            class="speed"
-            [class.active]="speed() === s"
-            [attr.aria-pressed]="speed() === s"
-            (click)="setSpeed(s)"
-          >
-            {{ s }}×
-          </button>
-        }
-      </span>
-      <span class="muted progress">{{ index() + 1 }} / {{ moments().length }}</span>
+      @if (beat(); as b) {
+        <div class="terminal" role="region" aria-label="Command output">
+          <p class="line cmd">{{ b.device }}$ {{ b.command }}</p>
+          @for (line of beatResult()?.output ?? []; track $index) {
+            <p class="line" [class.err]="!beatResult()?.ok">{{ line }}</p>
+          }
+        </div>
+      }
+
+      @if (tables().length > 0) {
+        <div class="tables">
+          @for (t of tables(); track t.device + t.table) {
+            <table>
+              <caption>
+                {{
+                  t.device
+                }}
+                ·
+                {{
+                  tableLabels[t.table]
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  @for (c of t.columns; track c) {
+                    <th scope="col">{{ c }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of t.rows; track row.join('|'); let r = $index) {
+                  <tr [class.fresh]="t.fresh[r]">
+                    @for (cell of row; track $index) {
+                      <td class="mono">{{ cell }}</td>
+                    }
+                    @if (t.fresh[r]) {
+                      <td class="visually-hidden">new</td>
+                    }
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td class="muted" [attr.colspan]="t.columns.length">empty</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      }
     </div>
   } @else {
     <p class="muted" role="status">Preparing the animation…</p>

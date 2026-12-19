@@ -27,7 +27,7 @@
     </section>
   </div>
 
-  <section class="panel" aria-labelledby="missions-heading">
+  <section class="panel path" aria-labelledby="missions-heading">
     <h2 id="missions-heading">Your path</h2>
     @if (missions().length > 0) {
       <ol class="missions">
@@ -44,7 +44,10 @@
                   ✓
                 }
                 @case ('locked') {
-                  🔒
+                  <svg class="lock" viewBox="0 0 16 16" width="16" height="16">
+                    <rect x="3" y="7" width="10" height="7" rx="1.5" />
+                    <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+                  </svg>
                 }
                 @default {
                   {{ i + 1 }}
@@ -62,24 +65,26 @@
                 }
               </p>
             </div>
-            @switch (entry.state) {
-              @case ('completed') {
-                <span class="badge badge-success">Best {{ entry.bestScore | percent }}</span>
-                <a class="btn" [routerLink]="['/world', s.world.id, 'mission', entry.mission.id]"
-                  >Replay</a
-                >
+            <div class="mission-action">
+              @switch (entry.state) {
+                @case ('completed') {
+                  <span class="badge badge-success">Best {{ entry.bestScore | percent }}</span>
+                  <a class="btn" [routerLink]="['/world', s.world.id, 'mission', entry.mission.id]"
+                    >Replay</a
+                  >
+                }
+                @case ('available') {
+                  <a
+                    class="btn btn-primary"
+                    [routerLink]="['/world', s.world.id, 'mission', entry.mission.id]"
+                    >Start</a
+                  >
+                }
+                @case ('locked') {
+                  <span class="badge badge-muted">Locked</span>
+                }
               }
-              @case ('available') {
-                <a
-                  class="btn btn-primary"
-                  [routerLink]="['/world', s.world.id, 'mission', entry.mission.id]"
-                  >Start</a
-                >
-              }
-              @case ('locked') {
-                <span class="badge badge-muted">Locked</span>
-              }
-            }
+            </div>
           </li>
         }
         <li class="mission mastery">
@@ -90,15 +95,17 @@
               Mixed questions from the whole world, no hints. Score 80% to unlock the next world.
             </p>
           </div>
-          @if (allMissionsDone()) {
-            <a class="btn btn-primary" [routerLink]="['/world', s.world.id, 'mastery']">
-              {{ s.mastered ? 'Retake' : 'Take the check' }}
-            </a>
-          } @else {
-            <a class="btn" [routerLink]="['/world', s.world.id, 'mastery']">
-              Already know this? Test out
-            </a>
-          }
+          <div class="mission-action">
+            @if (allMissionsDone()) {
+              <a class="btn btn-primary" [routerLink]="['/world', s.world.id, 'mastery']">
+                {{ s.mastered ? 'Retake' : 'Take the check' }}
+              </a>
+            } @else {
+              <a class="btn" [routerLink]="['/world', s.world.id, 'mastery']">
+                Already know this? Test out
+              </a>
+            }
+          </div>
         </li>
       </ol>
     } @else {
@@ -108,7 +115,7 @@
     }
   </section>
 
-  <section class="panel" aria-labelledby="loop-heading">
+  <section class="panel how" aria-labelledby="loop-heading">
     <h2 id="loop-heading">How every mission works</h2>
     <ol class="loop">
       @for (step of missionLoop; track step.name) {

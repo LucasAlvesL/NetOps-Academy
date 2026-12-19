@@ -13,7 +13,7 @@ import type { ScenarioRecording } from '@netops/sim-engine/replay/recorder';
 import { ScenarioWidget } from '../../../learning/mission.model';
 import { layoutTopology } from '../../../lab/topology-layout';
 import { RichText } from '../../../shared/ui/rich-text';
-import { TopologyView } from '../lab/topology-view';
+import { TopologyView, cropBox } from '../lab/topology-view';
 import {
   PROTOCOL_LABELS,
   ReplayMoment,
@@ -86,6 +86,8 @@ export class ScenarioWidgetView implements OnInit {
     const rec = this.recording();
     return rec ? layoutTopology(rec.network) : new Map<string, { x: number; y: number }>();
   });
+  /** Must match the topology view's cropped viewBox, or packets drift off the cables. */
+  protected readonly viewBox = computed(() => cropBox([...this.positions().values()]));
   protected readonly packet = computed(() => {
     const frame = this.frame();
     if (!frame) return null;

@@ -1,6 +1,6 @@
 <svg
   class="topology"
-  [attr.viewBox]="'0 0 ' + width + ' ' + height"
+  [attr.viewBox]="viewBox()"
   role="group"
   aria-label="Network diagram. Select a device to open its console."
 >
@@ -14,10 +14,20 @@
           [attr.x2]="link.to.x"
           [attr.y2]="link.to.y"
         />
-        <text class="port" [attr.x]="link.labelA.x" [attr.y]="link.labelA.y">
+        <text
+          class="port"
+          [attr.x]="link.labelA.x"
+          [attr.y]="link.labelA.y"
+          [style.text-anchor]="link.labelA.anchor"
+        >
           {{ link.labelA.text }}
         </text>
-        <text class="port" [attr.x]="link.labelB.x" [attr.y]="link.labelB.y">
+        <text
+          class="port"
+          [attr.x]="link.labelB.x"
+          [attr.y]="link.labelB.y"
+          [style.text-anchor]="link.labelB.anchor"
+        >
           {{ link.labelB.text }}
         </text>
       </g>
@@ -59,9 +69,18 @@
         <rect class="display" x="-22" y="-19" width="44" height="26" rx="2" />
         <path class="stand" d="M-10 20 h20 M0 14 v6" />
       }
-      <text class="name" y="40">{{ node.device.name }}</text>
       @if (node.device.kind === 'host') {
+        <text class="name" y="40">{{ node.device.name }}</text>
         <text class="addr" y="56">{{ node.device.address ?? 'no IP' }}</text>
+      } @else {
+        <text
+          class="name"
+          [attr.x]="node.name.x"
+          [attr.y]="node.name.y"
+          [style.text-anchor]="node.name.anchor"
+        >
+          {{ node.device.name }}
+        </text>
       }
     </g>
   }
